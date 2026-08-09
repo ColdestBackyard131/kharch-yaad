@@ -284,3 +284,9 @@ input, select, textarea, button { font-family: inherit; font-size: 1rem; }
 .cat-item { padding: 11px 14px; font-size: 0.92rem; cursor: pointer; color: var(--text); transition: background 0.15s; }
 .cat-item:hover { background: #f3f0ff; color: var(--primary); }
 .cat-custom { color: var(--primary); font-weight: 600; border-top: 1px solid var(--border); }
+
+/* ===== VIDEO BACKGROUND ===== */
+.bg-video { position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none; }
+.bg-video-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.auth-body .bg-video-overlay { background: rgba(108,99,255,0.72); }
+.app-body  .bg-video-overlay { background: rgba(240,244,248,0.88); }
