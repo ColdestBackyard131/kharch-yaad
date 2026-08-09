@@ -266,3 +266,8 @@ input, select, textarea, button { font-family: inherit; font-size: 1rem; }
 /* ===== RECEIPT UPLOAD ===== */
 .upload-progress { background:#f3f0ff; color:var(--primary); font-size:0.85rem; font-weight:600; padding:10px 14px; border-radius:8px; margin-top:8px; text-align:center; }
 .receipt-view-btn { display:inline-block; margin-top:6px; font-size:0.78rem; color:var(--primary); font-weight:600; background:#f3f0ff; padding:4px 10px; border-radius:6px; }
+
+/* ===== ACCOUNT DELETE BUTTON ===== */
+.account-actions { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+.acc-del-btn { background:#fef2f2; border:none; border-radius:8px; padding:4px 8px; font-size:1rem; cursor:pointer; color:var(--danger); transition:background 0.2s; }
+.acc-del-btn:hover { background:#fee2e2; }
