@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kharch Yaad — Reports</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/app.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- SheetJS for Excel -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+</head>
+<body class="app-body">
+
+  <header class="topbar">
+    <a href="dashboard.html" class="topbar-back">← Back</a>
+    <span class="topbar-title">📊 Reports</span>
+    <span></span>
+  </header>
+
+  <main class="main-content">
+
+    <!-- Report Type Tabs -->
+    <div class="report-tabs">
+      <button class="report-tab active" onclick="switchReportTab('monthly', this)">Monthly</button>
+      <button class="report-tab" onclick="switchReportTab('yearly', this)">Yearly</button>
+      <button class="report-tab" onclick="switchReportTab('custom', this)">Custom</button>
+    </div>
+
+    <!-- Monthly Report -->
+    <div id="tab-monthly" class="report-section">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Month</label>
+          <select id="monthly-month">
+            <option value="0">January</option><option value="1">February</option>
+            <option value="2">March</option><option value="3">April</option>
+            <option value="4">May</option><option value="5">June</option>
+            <option value="6">July</option><option value="7">August</option>
+            <option value="8">September</option><option value="9">October</option>
+            <option value="10">November</option><option value="11">December</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Year</label>
+          <select id="monthly-year"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Account</label>
+        <select id="monthly-account"><option value="all">All Accounts</option></select>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="generateReport('monthly')">Generate Report</button>
+    </div>
+
+    <!-- Yearly Report -->
+    <div id="tab-yearly" class="report-section hidden">
+      <div class="form-group">
+        <label>Year</label>
+        <select id="yearly-year"></select>
+      </div>
+      <div class="form-group">
+        <label>Account</label>
+        <select id="yearly-account"><option value="all">All Accounts</option></select>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="generateReport('yearly')">Generate Report</button>
+    </div>
+
+    <!-- Custom Report -->
+    <div id="tab-custom" class="report-section hidden">
+      <div class="form-row">
+        <div class="form-group">
+          <label>From Date</label>
+          <input type="date" id="custom-from" />
+        </div>
+        <div class="form-group">
+          <label>To Date</label>
+          <input type="date" id="custom-to" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Account</label>
+        <select id="custom-account"><option value="all">All Accounts</option></select>
+      </div>
+      <div class="form-group">
+        <label>Category (optional)</label>
+        <select id="custom-category">
+          <option value="all">All Categories</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Payment Method (optional)</label>
+        <select id="custom-payment">
+          <option value="all">All</option>
+          <option value="Cash">💵 Cash</option>
+          <option value="UPI">📱 UPI</option>
+          <option value="Debit Card">💳 Debit Card</option>
+          <option value="Credit Card">💳 Credit Card</option>
+          <option value="Bank Transfer">🏦 Bank Transfer</option>
+        </select>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="generateReport('custom')">Generate Report</button>
+    </div>
+
+    <!-- Report Results -->
+    <div id="report-results" class="hidden">
+
+      <!-- Summary Cards -->
+      <div class="report-summary-grid">
+        <div class="report-summary-card">
+          <div class="rs-label">Total Expenses</div>
+          <div class="rs-value" id="rpt-total">₹0</div>
+        </div>
+        <div class="report-summary-card">
+          <div class="rs-label">Transactions</div>
+          <div class="rs-value" id="rpt-count">0</div>
+        </div>
+        <div class="report-summary-card">
+          <div class="rs-label">Highest</div>
+          <div class="rs-value" id="rpt-highest">₹0</div>
+        </div>
+        <div class="report-summary-card">
+          <div class="rs-label">Average</div>
+          <div class="rs-value" id="rpt-avg">₹0</div>
+        </div>
+      </div>
+
+      <!-- Pie Chart -->
+      <div class="chart-card">
+        <div class="chart-title">Category Breakdown</div>
+        <canvas id="pie-chart" height="260"></canvas>
+      </div>
+
+      <!-- Bar Chart (monthly only) -->
+      <div class="chart-card" id="bar-chart-card" style="display:none">
+        <div class="chart-title">Monthly Trend</div>
+        <canvas id="bar-chart" height="200"></canvas>
+      </div>
+
+      <!-- Category Table -->
+      <div class="report-table-card">
+        <div class="report-table-title">Category Summary</div>
+        <table class="report-table">
+          <thead>
+            <tr><th>Category</th><th>Count</th><th>Amount</th></tr>
+          </thead>
+          <tbody id="category-table-body"></tbody>
+        </table>
+      </div>
+
+      <!-- Expense Detail Table -->
+      <div class="report-table-card">
+        <div class="report-table-title">Expense Details</div>
+        <div class="table-scroll">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Voucher</th>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Description</th>
+                <th>Payment</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody id="detail-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Export Buttons -->
+      <div class="export-section">
+        <div class="export-title">📤 Export Report</div>
+        <div class="export-buttons">
+          <button class="export-btn export-pdf" onclick="exportPDF()">
+            📄 PDF
+          </button>
+          <button class="export-btn export-excel" onclick="exportExcel()">
+            📊 Excel
+          </button>
+          <button class="export-btn export-csv" onclick="exportCSV()">
+            📋 CSV
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Loading -->
+    <div id="report-loading" class="loading-state hidden">
+      <div class="loading-spinner">⏳</div>
+      <div>Generating report...</div>
+    </div>
+
+    <!-- Empty -->
+    <div id="report-empty" class="empty-state hidden">
+      <div class="empty-icon">📊</div>
+      <div class="empty-text">No expenses found</div>
+      <div class="empty-sub">Try a different date range or account</div>
+    </div>
+
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html" class="bottom-nav-item">
+      <span class="nav-icon">🏠</span><span class="nav-label">Home</span>
+    </a>
+    <a href="expenses.html" class="bottom-nav-item">
+      <span class="nav-icon">➕</span><span class="nav-label">Expense</span>
+    </a>
+    <a href="reports.html" class="bottom-nav-item active">
+      <span class="nav-icon">📊</span><span class="nav-label">Reports</span>
+    </a>
+    <a href="dashboard.html" class="bottom-nav-item">
+      <span class="nav-icon">⚙️</span><span class="nav-label">More</span>
+    </a>
+  </nav>
+
+  <script type="module" src="js/reports.js"></script>
+
+</body>
+</html>
