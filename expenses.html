@@ -47,14 +47,43 @@
       <div class="filter-row">
         <select id="filter-category" onchange="filterExpenses()">
           <option value="">All Categories</option>
-          <option>Grocery</option><option>Petrol</option><option>Diesel</option>
-          <option>Medicine</option><option>Doctor / Consultation</option>
-          <option>School Fees</option><option>College Fees</option>
-          <option>Electricity Bill</option><option>Rent</option>
-          <option>Loan Repayment</option><option>EMI</option>
-          <option>Restaurant</option><option>Mobile Recharge</option>
-          <option>Internet Bill</option><option>Clothing</option>
-          <option>Online Shopping</option><option>Miscellaneous</option>
+          <optgroup label="🏠 Household">
+            <option>Grocery</option><option>Vegetables &amp; Fruits</option><option>Milk &amp; Dairy</option>
+            <option>Household Items</option><option>Electricity Bill</option><option>Water Bill</option>
+            <option>Gas / LPG</option><option>Internet Bill</option><option>Mobile Recharge</option>
+            <option>Rent</option><option>Maintenance</option>
+          </optgroup>
+          <optgroup label="🚗 Transportation">
+            <option>Petrol</option><option>Diesel</option><option>CNG</option>
+            <option>Vehicle Repair</option><option>Vehicle Service</option><option>Insurance</option>
+            <option>Parking / Toll</option><option>Public Transport</option><option>Taxi / Auto / Cab</option>
+          </optgroup>
+          <optgroup label="🎓 Education">
+            <option>School Fees</option><option>College Fees</option><option>Tuition / Coaching</option>
+            <option>Books &amp; Stationery</option><option>Online Courses</option>
+          </optgroup>
+          <optgroup label="💰 Financial">
+            <option>Loan Repayment</option><option>EMI</option><option>Credit Card Payment</option>
+            <option>Investment</option><option>Insurance Premium</option>
+          </optgroup>
+          <optgroup label="🏥 Health">
+            <option>Medicine</option><option>Doctor / Consultation</option><option>Hospital</option>
+            <option>Dental</option><option>Health Insurance</option>
+          </optgroup>
+          <optgroup label="🍔 Food">
+            <option>Restaurant</option><option>Food Delivery</option><option>Snacks &amp; Tea</option>
+          </optgroup>
+          <optgroup label="🛍️ Shopping">
+            <option>Clothing</option><option>Electronics</option><option>Online Shopping</option>
+            <option>Personal Items</option>
+          </optgroup>
+          <optgroup label="👨‍👩‍👧 Family">
+            <option>Children</option><option>Parents</option><option>Gifts</option>
+            <option>Festival / Function</option>
+          </optgroup>
+          <optgroup label="📦 Other">
+            <option>Subscription</option><option>Donation / Charity</option><option>Miscellaneous</option>
+          </optgroup>
         </select>
         <select id="filter-payment" onchange="filterExpenses()">
           <option value="">All Payments</option>
@@ -125,83 +154,17 @@
         </div>
       </div>
 
-      <div class="form-group">
+      <!-- Searchable Category Picker -->
+      <div class="form-group cat-picker-group">
         <label>Category</label>
-        <select id="exp-category" required>
-          <option value="">— Select Category —</option>
-          <optgroup label="🏠 Household">
-            <option>Grocery</option>
-            <option>Vegetables &amp; Fruits</option>
-            <option>Milk &amp; Dairy</option>
-            <option>Household Items</option>
-            <option>Electricity Bill</option>
-            <option>Water Bill</option>
-            <option>Gas / LPG</option>
-            <option>Internet Bill</option>
-            <option>Mobile Recharge</option>
-            <option>Rent</option>
-            <option>Maintenance</option>
-          </optgroup>
-          <optgroup label="🚗 Transportation">
-            <option>Petrol</option>
-            <option>Diesel</option>
-            <option>CNG</option>
-            <option>Vehicle Repair</option>
-            <option>Vehicle Service</option>
-            <option>Insurance</option>
-            <option>Parking / Toll</option>
-            <option>Public Transport</option>
-            <option>Taxi / Auto / Cab</option>
-          </optgroup>
-          <optgroup label="🎓 Education">
-            <option>School Fees</option>
-            <option>College Fees</option>
-            <option>Tuition / Coaching</option>
-            <option>Books &amp; Stationery</option>
-            <option>Online Courses</option>
-          </optgroup>
-          <optgroup label="💰 Financial">
-            <option>Loan Repayment</option>
-            <option>EMI</option>
-            <option>Credit Card Payment</option>
-            <option>Investment</option>
-            <option>Insurance Premium</option>
-          </optgroup>
-          <optgroup label="🏥 Health">
-            <option>Medicine</option>
-            <option>Doctor / Consultation</option>
-            <option>Hospital</option>
-            <option>Dental</option>
-            <option>Health Insurance</option>
-          </optgroup>
-          <optgroup label="🍔 Food">
-            <option>Restaurant</option>
-            <option>Food Delivery</option>
-            <option>Snacks &amp; Tea</option>
-          </optgroup>
-          <optgroup label="🛍️ Shopping">
-            <option>Clothing</option>
-            <option>Electronics</option>
-            <option>Online Shopping</option>
-            <option>Personal Items</option>
-          </optgroup>
-          <optgroup label="👨‍👩‍👧 Family">
-            <option>Children</option>
-            <option>Parents</option>
-            <option>Gifts</option>
-            <option>Festival / Function</option>
-          </optgroup>
-          <optgroup label="📦 Other">
-            <option>Subscription</option>
-            <option>Donation / Charity</option>
-            <option>Miscellaneous</option>
-          </optgroup>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label>Custom Category (if not in list)</label>
-        <input type="text" id="exp-custom-cat" placeholder="Type custom category..." />
+        <div class="cat-search-wrap">
+          <input type="text" id="cat-search" autocomplete="off"
+            placeholder="🔍 Search or type category..."
+            oninput="catSearch()" onfocus="catOpen()" />
+          <span class="cat-clear" id="cat-clear" onclick="catClear()">✕</span>
+        </div>
+        <div id="cat-dropdown" class="cat-dropdown hidden"></div>
+        <input type="hidden" id="exp-category" />
       </div>
 
       <div class="form-group">

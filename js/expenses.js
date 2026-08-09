@@ -12,13 +12,112 @@ let currentDate      = new Date();
 let allExpenses      = [];
 let editingId        = null;
 let deletingId       = null;
-let voucherCounter   = 1; // local counter — no extra Firestore query
+let voucherCounter   = 1;
 
-// ── Auth guard ───────────────────────────────────────────────
+// ── Category data ─────────────────────────────────────────────
+const CATEGORIES = [
+  { group: '🏠 Household',     items: ['Grocery','Vegetables & Fruits','Milk & Dairy','Household Items','Electricity Bill','Water Bill','Gas / LPG','Internet Bill','Mobile Recharge','Rent','Maintenance'] },
+  { group: '🚗 Transportation', items: ['Petrol','Diesel','CNG','Vehicle Repair','Vehicle Service','Insurance','Parking / Toll','Public Transport','Taxi / Auto / Cab'] },
+  { group: '🎓 Education',      items: ['School Fees','College Fees','Tuition / Coaching','Books & Stationery','Online Courses'] },
+  { group: '💰 Financial',      items: ['Loan Repayment','EMI','Credit Card Payment','Investment','Insurance Premium'] },
+  { group: '🏥 Health',         items: ['Medicine','Doctor / Consultation','Hospital','Dental','Health Insurance'] },
+  { group: '🍔 Food',           items: ['Restaurant','Food Delivery','Snacks & Tea'] },
+  { group: '🛍️ Shopping',       items: ['Clothing','Electronics','Online Shopping','Personal Items'] },
+  { group: '👨‍👩‍👧 Family',         items: ['Children','Parents','Gifts','Festival / Function'] },
+  { group: '📦 Other',          items: ['Subscription','Donation / Charity','Miscellaneous'] },
+];
+const ALL_CATS = CATEGORIES.flatMap(g => g.items);
+
+// ── Category picker ───────────────────────────────────────────
+function renderCatDropdown(filter) {
+  const dd = document.getElementById('cat-dropdown');
+  dd.innerHTML = '';
+  const q = (filter || '').toLowerCase().trim();
+
+  if (q) {
+    // Search mode — flat filtered list
+    const matches = ALL_CATS.filter(c => c.toLowerCase().includes(q));
+    if (matches.length === 0) {
+      // Allow custom entry
+      const item = document.createElement('div');
+      item.className = 'cat-item cat-custom';
+      item.textContent = `➕ Use "${filter}"`;
+      item.onclick = () => catSelect(filter);
+      dd.appendChild(item);
+    } else {
+      matches.forEach(c => {
+        const item = document.createElement('div');
+        item.className = 'cat-item';
+        item.textContent = c;
+        item.onclick = () => catSelect(c);
+        dd.appendChild(item);
+      });
+      // Also allow custom if typed text doesn't exactly match
+      if (!ALL_CATS.includes(filter)) {
+        const item = document.createElement('div');
+        item.className = 'cat-item cat-custom';
+        item.textContent = `➕ Use "${filter}"`;
+        item.onclick = () => catSelect(filter);
+        dd.appendChild(item);
+      }
+    }
+  } else {
+    // Show all grouped
+    CATEGORIES.forEach(g => {
+      const grpEl = document.createElement('div');
+      grpEl.className = 'cat-group-label';
+      grpEl.textContent = g.group;
+      dd.appendChild(grpEl);
+      g.items.forEach(c => {
+        const item = document.createElement('div');
+        item.className = 'cat-item';
+        item.textContent = c;
+        item.onclick = () => catSelect(c);
+        dd.appendChild(item);
+      });
+    });
+  }
+
+  dd.classList.remove('hidden');
+}
+
+window.catSearch = function () {
+  const val = document.getElementById('cat-search').value;
+  document.getElementById('cat-clear').style.display = val ? 'flex' : 'none';
+  document.getElementById('exp-category').value = ''; // clear selection while typing
+  renderCatDropdown(val);
+};
+
+window.catOpen = function () {
+  const val = document.getElementById('cat-search').value;
+  renderCatDropdown(val);
+};
+
+function catSelect(value) {
+  document.getElementById('cat-search').value = value;
+  document.getElementById('exp-category').value = value;
+  document.getElementById('cat-clear').style.display = 'flex';
+  document.getElementById('cat-dropdown').classList.add('hidden');
+}
+
+window.catClear = function () {
+  document.getElementById('cat-search').value = '';
+  document.getElementById('exp-category').value = '';
+  document.getElementById('cat-clear').style.display = 'none';
+  document.getElementById('cat-dropdown').classList.add('hidden');
+};
+
+// Close dropdown when clicking outside
+document.addEventListener('click', e => {
+  if (!e.target.closest('.cat-picker-group')) {
+    document.getElementById('cat-dropdown')?.classList.add('hidden');
+  }
+});
+
+// ── Auth guard ────────────────────────────────────────────────
 onAuthStateChanged(auth, async (user) => {
   if (!user) { window.location.href = 'index.html'; return; }
   currentUser = user;
-  // Load profile + accounts in parallel
   const [snap] = await Promise.all([getDoc(doc(db, 'users', user.uid))]);
   userProfile = snap.exists() ? snap.data() : {};
   await loadAccounts();
@@ -26,7 +125,7 @@ onAuthStateChanged(auth, async (user) => {
   loadExpenses();
 });
 
-// ── Accounts ─────────────────────────────────────────────────
+// ── Accounts ──────────────────────────────────────────────────
 async function loadAccounts() {
   const snap = await getDocs(query(
     collection(db, 'expenseAccounts'), where('uid', '==', currentUser.uid)));
@@ -55,7 +154,7 @@ window.switchAccount = function () {
   loadExpenses();
 };
 
-// ── Date navigator ───────────────────────────────────────────
+// ── Date navigator ────────────────────────────────────────────
 function setDateDisplay() {
   const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   document.getElementById('nav-day').textContent  = days[currentDate.getDay()];
@@ -70,7 +169,7 @@ window.changeDate = function (dir) {
   loadExpenses();
 };
 
-// ── Load expenses ────────────────────────────────────────────
+// ── Load expenses ─────────────────────────────────────────────
 async function loadExpenses() {
   if (!currentAccountId) return;
   const dateStr = currentDate.toISOString().split('T')[0];
@@ -82,7 +181,6 @@ async function loadExpenses() {
     orderBy('createdAt', 'asc')));
   allExpenses = [];
   snap.forEach(d => allExpenses.push({ id: d.id, ...d.data() }));
-  // Set voucher counter based on today's count
   voucherCounter = allExpenses.length + 1;
   renderExpenses(allExpenses);
 }
@@ -132,7 +230,7 @@ function renderExpenses(list) {
   document.getElementById('day-footer-total').textContent = `${currency}${total.toLocaleString('en-IN')}`;
 }
 
-// ── Filter ───────────────────────────────────────────────────
+// ── Filter ────────────────────────────────────────────────────
 window.toggleFilter = function () { document.getElementById('filter-bar').classList.toggle('hidden'); };
 
 window.filterExpenses = function () {
@@ -145,25 +243,23 @@ window.filterExpenses = function () {
     (!pay || e.payment === pay)));
 };
 
-// ── Add expense — instant voucher, no extra query ────────────
+// ── Add expense ───────────────────────────────────────────────
 window.openAddExpense = function () {
   editingId = null;
   document.getElementById('expense-modal-title').textContent = 'Add Expense';
   document.getElementById('save-btn-text').textContent       = 'SAVE EXPENSE';
   document.getElementById('exp-amount').value      = '';
-  document.getElementById('exp-category').value    = '';
-  document.getElementById('exp-custom-cat').value  = '';
   document.getElementById('exp-description').value = '';
   document.getElementById('exp-date').value        = currentDate.toISOString().split('T')[0];
   document.querySelector('input[name="payment"][value="Cash"]').checked = true;
   document.getElementById('exp-error').classList.add('hidden');
-  // Instant voucher — no Firestore query needed
+  catClear();
   const dateStr = currentDate.toISOString().split('T')[0].replace(/-/g, '');
   document.getElementById('voucher-number').textContent = `EXP-${dateStr}-${String(voucherCounter).padStart(4,'0')}`;
   document.getElementById('expense-modal').classList.remove('hidden');
 };
 
-// ── Edit expense ─────────────────────────────────────────────
+// ── Edit expense ──────────────────────────────────────────────
 window.openEditExpense = function (id) {
   const e = allExpenses.find(x => x.id === id);
   if (!e) return;
@@ -174,25 +270,23 @@ window.openEditExpense = function (id) {
   document.getElementById('exp-date').value        = e.date;
   document.getElementById('exp-amount').value      = e.amount;
   document.getElementById('exp-description').value = e.description || '';
-  const catSel = document.getElementById('exp-category');
-  let found = false;
-  for (const opt of catSel.options) {
-    if (opt.value === e.category) { catSel.value = e.category; found = true; break; }
-  }
-  if (!found) { catSel.value = ''; document.getElementById('exp-custom-cat').value = e.category; }
+  // Set category picker
+  document.getElementById('cat-search').value    = e.category;
+  document.getElementById('exp-category').value  = e.category;
+  document.getElementById('cat-clear').style.display = 'flex';
+  document.getElementById('cat-dropdown').classList.add('hidden');
   const payRadio = document.querySelector(`input[name="payment"][value="${e.payment}"]`);
   if (payRadio) payRadio.checked = true;
   document.getElementById('exp-error').classList.add('hidden');
   document.getElementById('expense-modal').classList.remove('hidden');
 };
 
-// ── Save expense ─────────────────────────────────────────────
+// ── Save expense ──────────────────────────────────────────────
 window.saveExpense = async function () {
   const date        = document.getElementById('exp-date').value;
   const amountVal   = document.getElementById('exp-amount').value;
-  const catSel      = document.getElementById('exp-category').value;
-  const customCat   = document.getElementById('exp-custom-cat').value.trim();
-  const category    = customCat || catSel;
+  const category    = document.getElementById('exp-category').value ||
+                      document.getElementById('cat-search').value.trim();
   const payment     = document.querySelector('input[name="payment"]:checked')?.value || 'Cash';
   const description = document.getElementById('exp-description').value.trim();
   const errEl       = document.getElementById('exp-error');
@@ -222,7 +316,7 @@ window.saveExpense = async function () {
         voucher, date, amount, category, payment, description,
         createdAt: new Date().toISOString()
       });
-      voucherCounter++; // increment local counter after save
+      voucherCounter++;
     }
     closeModal('expense-modal');
     if (date === currentDate.toISOString().split('T')[0]) loadExpenses();
@@ -234,7 +328,7 @@ window.saveExpense = async function () {
   document.getElementById('save-btn-text').textContent = editingId ? 'UPDATE EXPENSE' : 'SAVE EXPENSE';
 };
 
-// ── Delete ───────────────────────────────────────────────────
+// ── Delete ────────────────────────────────────────────────────
 window.openDeleteExpense = function (id) {
   deletingId = id;
   document.getElementById('delete-modal').classList.remove('hidden');
@@ -248,7 +342,7 @@ window.confirmDelete = async function () {
   loadExpenses();
 };
 
-// ── Helpers ──────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────
 function paymentIcon(p) {
   return { Cash:'💵', UPI:'📱', 'Debit Card':'💳', 'Credit Card':'💳', 'Bank Transfer':'🏦' }[p] || '💰';
 }

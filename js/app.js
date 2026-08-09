@@ -25,11 +25,13 @@ onAuthStateChanged(auth, async (user) => {
 
 // ── Greeting — instant, no Firestore needed ──────────────────
 function setGreeting() {
-  const hour  = new Date().getHours();
-  const greet = hour < 12 ? 'Good Morning! ☀️' : hour < 17 ? 'Good Afternoon! 🌤️' : 'Good Evening! 🌙';
+  const hour      = new Date().getHours();
+  const greet     = hour < 12 ? 'Good Morning! ☀️' : hour < 17 ? 'Good Afternoon! 🌤️' : 'Good Evening! 🌙';
+  const fullName  = userProfile.name || 'User';
+  const firstName = fullName.trim().split(' ')[0]; // extract first name only
   document.getElementById('greeting-text').textContent = greet;
-  document.getElementById('greeting-name').textContent = userProfile.name || 'User';
-  document.getElementById('sidebar-name').textContent  = userProfile.name || 'User';
+  document.getElementById('greeting-name').textContent = firstName;
+  document.getElementById('sidebar-name').textContent  = fullName;
   document.getElementById('sidebar-email').textContent = currentUser.email;
   document.getElementById('greeting-date').textContent =
     new Date().toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
