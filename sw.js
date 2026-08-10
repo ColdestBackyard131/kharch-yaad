@@ -1,4 +1,4 @@
-const CACHE = 'kharchyaad-v1';
+const CACHE = 'kharchyaad-v2';
 const ASSETS = [
   '/', '/index.html', '/register.html', '/dashboard.html',
   '/expenses.html', '/reports.html', '/css/app.css',
