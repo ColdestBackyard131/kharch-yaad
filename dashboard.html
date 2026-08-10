@@ -14,7 +14,7 @@
   <header class="topbar">
     <button class="topbar-menu" onclick="toggleSidebar()">☰</button>
     <span class="topbar-title">❤️ Kharch Yaad</span>
-    <button class="topbar-avatar" onclick="toggleSidebar()">👤</button>
+    <button class="topbar-avatar" onclick="openProfile()" id="topbar-avatar-btn">👤</button>
   </header>
 
   <div id="sidebar-overlay" class="sidebar-overlay hidden" onclick="toggleSidebar()"></div>
@@ -181,6 +181,158 @@
         <button class="btn btn-outline" onclick="closeModal('settings-modal')">Cancel</button>
         <button class="btn btn-primary" onclick="saveSettings()">Save</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Profile Panel Overlay -->
+  <div id="profile-overlay" class="profile-overlay hidden" onclick="closeProfile()"></div>
+
+  <!-- Profile Panel -->
+  <div id="profile-panel" class="profile-panel">
+
+    <!-- Header -->
+    <div class="profile-panel-header">
+      <div class="profile-avatar" id="profile-avatar">B</div>
+      <div class="profile-header-info">
+        <div class="profile-header-name" id="profile-header-name">Loading...</div>
+        <div class="profile-header-email" id="profile-header-email"></div>
+      </div>
+      <button class="profile-close" onclick="closeProfile()">✕</button>
+    </div>
+
+    <!-- Menu Items -->
+    <div class="profile-menu">
+
+      <div class="profile-section-label">Account</div>
+
+      <button class="profile-item" onclick="openEditProfile()">
+        <span class="profile-item-icon">✏️</span>
+        <div class="profile-item-text">
+          <div class="profile-item-title">Edit Profile</div>
+          <div class="profile-item-sub">Name, currency, budget</div>
+        </div>
+        <span class="profile-item-arrow">›</span>
+      </button>
+
+      <button class="profile-item" onclick="openChangePassword()">
+        <span class="profile-item-icon">🔒</span>
+        <div class="profile-item-text">
+          <div class="profile-item-title">Change Password</div>
+          <div class="profile-item-sub">Update your password</div>
+        </div>
+        <span class="profile-item-arrow">›</span>
+      </button>
+
+      <div class="profile-section-label">Preferences</div>
+
+      <button class="profile-item" onclick="openAddAccount()">
+        <span class="profile-item-icon">📁</span>
+        <div class="profile-item-text">
+          <div class="profile-item-title">Manage Accounts</div>
+          <div class="profile-item-sub">Add or delete expense accounts</div>
+        </div>
+        <span class="profile-item-arrow">›</span>
+      </button>
+
+      <button class="profile-item" onclick="toggleDarkMode()">
+        <span class="profile-item-icon" id="theme-icon">🌙</span>
+        <div class="profile-item-text">
+          <div class="profile-item-title">Dark Mode</div>
+          <div class="profile-item-sub" id="theme-sub">Currently Light</div>
+        </div>
+        <div class="profile-toggle" id="theme-toggle"></div>
+      </button>
+
+      <div class="profile-section-label">More</div>
+
+      <button class="profile-item" onclick="showAbout()">
+        <span class="profile-item-icon">ℹ️</span>
+        <div class="profile-item-text">
+          <div class="profile-item-title">About Kharch Yaad</div>
+          <div class="profile-item-sub">Version 1.0 — Free Forever</div>
+        </div>
+        <span class="profile-item-arrow">›</span>
+      </button>
+
+      <button class="profile-item profile-item-danger" onclick="logoutUser()">
+        <span class="profile-item-icon">🚪</span>
+        <div class="profile-item-text">
+          <div class="profile-item-title">Logout</div>
+          <div class="profile-item-sub">Sign out of your account</div>
+        </div>
+      </button>
+
+    </div>
+  </div>
+
+  <!-- Edit Profile Modal -->
+  <div id="edit-profile-modal" class="modal hidden">
+    <div class="modal-box">
+      <h3>✏️ Edit Profile</h3>
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="settings-name" placeholder="Your full name" />
+      </div>
+      <div class="form-group">
+        <label>Currency</label>
+        <select id="settings-currency">
+          <option value="₹">₹ INR — Indian Rupee</option>
+          <option value="$">$ USD — US Dollar</option>
+          <option value="€">€ EUR — Euro</option>
+          <option value="£">£ GBP — British Pound</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Monthly Budget (₹)</label>
+        <input type="number" id="settings-budget" placeholder="0 = no budget" />
+      </div>
+      <div id="edit-profile-msg" class="alert hidden"></div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('edit-profile-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveSettings()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="change-password-modal" class="modal hidden">
+    <div class="modal-box">
+      <h3>🔒 Change Password</h3>
+      <div class="form-group">
+        <label>New Password</label>
+        <div class="input-eye">
+          <input type="password" id="new-password" placeholder="Min 6 characters" />
+          <span class="eye-toggle" onclick="toggleEyeField('new-password', this)">👁️</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Confirm New Password</label>
+        <div class="input-eye">
+          <input type="password" id="confirm-password" placeholder="Repeat password" />
+          <span class="eye-toggle" onclick="toggleEyeField('confirm-password', this)">👁️</span>
+        </div>
+      </div>
+      <div id="pwd-msg" class="alert hidden"></div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('change-password-modal')">Cancel</button>
+        <button class="btn btn-primary" id="pwd-save-btn" onclick="saveNewPassword()">Update Password</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- About Modal -->
+  <div id="about-modal" class="modal hidden">
+    <div class="modal-box" style="text-align:center">
+      <div style="font-size:3rem;margin-bottom:8px">₹</div>
+      <h3 style="margin-bottom:4px">Kharch Yaad</h3>
+      <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:16px">Har Kharch, Yaad Rahe ❤️</p>
+      <div class="about-info-grid">
+        <div class="about-info-item"><span>Version</span><strong>1.0.0</strong></div>
+        <div class="about-info-item"><span>Plan</span><strong>Free Forever</strong></div>
+        <div class="about-info-item"><span>Storage</span><strong>Firebase Cloud</strong></div>
+        <div class="about-info-item"><span>Built by</span><strong>Bhushan Ingale</strong></div>
+      </div>
+      <button class="btn btn-primary btn-full" style="margin-top:8px" onclick="closeModal('about-modal')">Close</button>
     </div>
   </div>
 

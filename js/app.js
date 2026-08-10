@@ -28,13 +28,19 @@ function setGreeting() {
   const hour      = new Date().getHours();
   const greet     = hour < 12 ? 'Good Morning! ☀️' : hour < 17 ? 'Good Afternoon! 🌤️' : 'Good Evening! 🌙';
   const fullName  = userProfile.name || 'User';
-  const firstName = fullName.trim().split(' ')[0]; // extract first name only
+  const firstName = fullName.trim().split(' ')[0];
   document.getElementById('greeting-text').textContent = greet;
   document.getElementById('greeting-name').textContent = firstName;
   document.getElementById('sidebar-name').textContent  = fullName;
   document.getElementById('sidebar-email').textContent = currentUser.email;
   document.getElementById('greeting-date').textContent =
     new Date().toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+  // Update profile panel
+  const initials = fullName.trim().split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+  document.getElementById('profile-avatar').textContent      = initials || '👤';
+  document.getElementById('profile-header-name').textContent = fullName;
+  document.getElementById('profile-header-email').textContent = currentUser.email;
+  document.getElementById('topbar-avatar-btn').textContent   = initials ? initials[0] : '👤';
 }
 
 // ── Summary ──────────────────────────────────────────────────
@@ -206,10 +212,77 @@ window.saveSettings = async function () {
   const budget   = parseFloat(document.getElementById('settings-budget').value) || 0;
   await updateDoc(doc(db, 'users', currentUser.uid), { name, currency, monthlyBudget: budget });
   userProfile = { ...userProfile, name, currency, monthlyBudget: budget };
-  closeModal('settings-modal');
+  closeModal('edit-profile-modal');
   setGreeting();
   Promise.all([loadSummary(), loadAccounts(), loadRecentExpenses()]);
 };
+
+// ── Profile Panel ─────────────────────────────────────────────
+window.openProfile = function () {
+  document.getElementById('profile-panel').classList.add('open');
+  document.getElementById('profile-overlay').classList.remove('hidden');
+  // sync dark mode toggle state
+  const dark = document.body.classList.contains('dark-mode');
+  document.getElementById('theme-toggle').classList.toggle('on', dark);
+  document.getElementById('theme-sub').textContent = dark ? 'Currently Dark' : 'Currently Light';
+  document.getElementById('theme-icon').textContent = dark ? '☀️' : '🌙';
+};
+window.closeProfile = function () {
+  document.getElementById('profile-panel').classList.remove('open');
+  document.getElementById('profile-overlay').classList.add('hidden');
+};
+window.openEditProfile = function () {
+  closeProfile();
+  loadSettings();
+  document.getElementById('edit-profile-modal').classList.remove('hidden');
+};
+window.openChangePassword = function () {
+  closeProfile();
+  document.getElementById('new-password').value     = '';
+  document.getElementById('confirm-password').value = '';
+  document.getElementById('pwd-msg').classList.add('hidden');
+  document.getElementById('change-password-modal').classList.remove('hidden');
+};
+window.saveNewPassword = async function () {
+  const { updatePassword } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+  const np  = document.getElementById('new-password').value;
+  const cp  = document.getElementById('confirm-password').value;
+  const msg = document.getElementById('pwd-msg');
+  if (np.length < 6) { msg.textContent = 'Password must be at least 6 characters.'; msg.className = 'alert alert-error'; return; }
+  if (np !== cp)     { msg.textContent = 'Passwords do not match.'; msg.className = 'alert alert-error'; return; }
+  const btn = document.getElementById('pwd-save-btn');
+  btn.disabled = true; btn.textContent = 'Updating...';
+  try {
+    await updatePassword(currentUser, np);
+    msg.textContent = '✅ Password updated successfully!';
+    msg.className = 'alert alert-success';
+    setTimeout(() => closeModal('change-password-modal'), 1500);
+  } catch (e) {
+    msg.textContent = e.code === 'auth/requires-recent-login'
+      ? 'Please logout and login again before changing password.'
+      : 'Failed to update password.';
+    msg.className = 'alert alert-error';
+  }
+  btn.disabled = false; btn.textContent = 'Update Password';
+};
+window.toggleDarkMode = function () {
+  const dark = document.body.classList.toggle('dark-mode');
+  localStorage.setItem('ky_dark', dark ? '1' : '0');
+  document.getElementById('theme-toggle').classList.toggle('on', dark);
+  document.getElementById('theme-sub').textContent  = dark ? 'Currently Dark' : 'Currently Light';
+  document.getElementById('theme-icon').textContent = dark ? '☀️' : '🌙';
+};
+window.showAbout = function () {
+  closeProfile();
+  document.getElementById('about-modal').classList.remove('hidden');
+};
+window.toggleEyeField = function (id, el) {
+  const inp = document.getElementById(id);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  el.textContent = inp.type === 'password' ? '👁️' : '🙈';
+};
+// Apply saved dark mode on load
+if (localStorage.getItem('ky_dark') === '1') document.body.classList.add('dark-mode');
 
 // ── Add Account ──────────────────────────────────────────────
 window.openAddAccount = function () {
@@ -245,7 +318,7 @@ window.toggleSidebar = function () {
   document.getElementById('sidebar').classList.toggle('hidden');
   document.getElementById('sidebar-overlay').classList.toggle('hidden');
 };
-window.openSettings = function () { document.getElementById('settings-modal').classList.remove('hidden'); };
+window.openSettings = function () { openEditProfile(); };
 window.openAccounts = function (e) { if (e) e.preventDefault(); toggleSidebar(); };
 window.closeModal   = function (id) { document.getElementById(id).classList.add('hidden'); };
 window.logoutUser   = async function () {
