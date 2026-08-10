@@ -1,13 +1,11 @@
-const CACHE = 'kharchyaad-v3';
-const ASSETS = [
-  '/', '/index.html', '/register.html', '/dashboard.html',
-  '/expenses.html', '/reports.html', '/css/app.css',
-  '/js/firebase-config.js', '/js/auth.js', '/js/app.js',
-  '/js/expenses.js', '/js/reports.js', '/manifest.json'
+const CACHE = 'kharchyaad-v4';
+const STATIC = [
+  '/css/app.css',
+  '/manifest.json'
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(STATIC)));
   self.skipWaiting();
 });
 
@@ -22,7 +20,11 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(
-    fetch(e.request).catch(() => caches.match(e.request))
-  );
+  const url = new URL(e.request.url);
+  // Always fetch HTML and JS fresh from network — never serve from cache
+  if (url.pathname.endsWith('.html') || url.pathname.endsWith('.js') || url.pathname === '/') {
+    e.respondWith(fetch(e.request));
+    return;
+  }
+  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });
