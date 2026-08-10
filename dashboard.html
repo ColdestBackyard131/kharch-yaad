@@ -17,8 +17,8 @@
     <button class="topbar-avatar" onclick="openProfile()" id="topbar-avatar-btn">👤</button>
   </header>
 
-  <div id="sidebar-overlay" class="sidebar-overlay hidden" onclick="toggleSidebar()"></div>
-  <aside id="sidebar" class="sidebar hidden">
+  <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <aside id="sidebar" class="sidebar">
     <div class="sidebar-header">
       <div class="sidebar-user-name" id="sidebar-name">Loading...</div>
       <div class="sidebar-user-email" id="sidebar-email"></div>
@@ -181,7 +181,7 @@
         <span class="profile-item-icon">✏️</span>
         <div class="profile-item-text">
           <div class="profile-item-title">Edit Profile</div>
-          <div class="profile-item-sub">Name, currency, budget</div>
+          <div class="profile-item-sub">Name, email, currency</div>
         </div>
         <span class="profile-item-arrow">›</span>
       </button>
@@ -246,6 +246,10 @@
         <input type="text" id="settings-name" placeholder="Your full name" />
       </div>
       <div class="form-group">
+        <label>Email ID</label>
+        <input type="email" id="settings-email" placeholder="you@email.com" disabled style="opacity:0.6;cursor:not-allowed" />
+      </div>
+      <div class="form-group">
         <label>Currency</label>
         <select id="settings-currency">
           <option value="₹">₹ INR — Indian Rupee</option>
@@ -253,10 +257,6 @@
           <option value="€">€ EUR — Euro</option>
           <option value="£">£ GBP — British Pound</option>
         </select>
-      </div>
-      <div class="form-group">
-        <label>Monthly Budget (₹)</label>
-        <input type="number" id="settings-budget" placeholder="0 = no budget" />
       </div>
       <div id="edit-profile-msg" class="alert hidden"></div>
       <div class="modal-actions">

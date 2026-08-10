@@ -202,19 +202,24 @@ window.confirmDeleteAccount = async function () {
 // ── Settings ─────────────────────────────────────────────────
 function loadSettings() {
   document.getElementById('settings-name').value     = userProfile.name || '';
+  document.getElementById('settings-email').value    = currentUser.email || '';
   document.getElementById('settings-currency').value = userProfile.currency || '₹';
-  document.getElementById('settings-budget').value   = userProfile.monthlyBudget || '';
 }
 
 window.saveSettings = async function () {
   const name     = document.getElementById('settings-name').value.trim();
   const currency = document.getElementById('settings-currency').value;
-  const budget   = parseFloat(document.getElementById('settings-budget').value) || 0;
-  await updateDoc(doc(db, 'users', currentUser.uid), { name, currency, monthlyBudget: budget });
-  userProfile = { ...userProfile, name, currency, monthlyBudget: budget };
-  closeModal('edit-profile-modal');
+  const btn      = document.querySelector('#edit-profile-modal .btn-primary');
+  const msg      = document.getElementById('edit-profile-msg');
+  if (!name) { msg.textContent = 'Name cannot be empty.'; msg.className = 'alert alert-error'; return; }
+  btn.disabled = true; btn.textContent = 'Saving...';
+  await updateDoc(doc(db, 'users', currentUser.uid), { name, currency });
+  userProfile = { ...userProfile, name, currency };
+  msg.textContent = '✅ Profile updated!';
+  msg.className = 'alert alert-success';
   setGreeting();
   Promise.all([loadSummary(), loadAccounts(), loadRecentExpenses()]);
+  setTimeout(() => { closeModal('edit-profile-modal'); msg.classList.add('hidden'); btn.disabled = false; btn.textContent = 'Save Changes'; }, 1200);
 };
 
 // ── Profile Panel ─────────────────────────────────────────────
@@ -315,8 +320,7 @@ window.saveNewAccount = async function () {
 // ── Sidebar ──────────────────────────────────────────────────
 window.toggleSidebar = function () {
   document.getElementById('sidebar').classList.toggle('open');
-  document.getElementById('sidebar').classList.toggle('hidden');
-  document.getElementById('sidebar-overlay').classList.toggle('hidden');
+  document.getElementById('sidebar-overlay').classList.toggle('active');
 };
 window.openSettings = function () { openEditProfile(); };
 window.openAccounts = function (e) { if (e) e.preventDefault(); toggleSidebar(); };
