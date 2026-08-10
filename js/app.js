@@ -208,18 +208,32 @@ function loadSettings() {
 
 window.saveSettings = async function () {
   const name     = document.getElementById('settings-name').value.trim();
+  const email    = document.getElementById('settings-email').value.trim();
   const currency = document.getElementById('settings-currency').value;
   const btn      = document.querySelector('#edit-profile-modal .btn-primary');
   const msg      = document.getElementById('edit-profile-msg');
-  if (!name) { msg.textContent = 'Name cannot be empty.'; msg.className = 'alert alert-error'; return; }
+  if (!name)  { msg.textContent = 'Name cannot be empty.'; msg.className = 'alert alert-error'; return; }
+  if (!email) { msg.textContent = 'Email cannot be empty.'; msg.className = 'alert alert-error'; return; }
   btn.disabled = true; btn.textContent = 'Saving...';
-  await updateDoc(doc(db, 'users', currentUser.uid), { name, currency });
-  userProfile = { ...userProfile, name, currency };
-  msg.textContent = '✅ Profile updated!';
-  msg.className = 'alert alert-success';
-  setGreeting();
-  Promise.all([loadSummary(), loadAccounts(), loadRecentExpenses()]);
-  setTimeout(() => { closeModal('edit-profile-modal'); msg.classList.add('hidden'); btn.disabled = false; btn.textContent = 'Save Changes'; }, 1200);
+  try {
+    const { updateEmail } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+    if (email !== currentUser.email) await updateEmail(currentUser, email);
+    await updateDoc(doc(db, 'users', currentUser.uid), { name, email, currency });
+    userProfile = { ...userProfile, name, currency };
+    msg.textContent = '✅ Profile updated!';
+    msg.className = 'alert alert-success';
+    setGreeting();
+    Promise.all([loadSummary(), loadAccounts(), loadRecentExpenses()]);
+    setTimeout(() => { closeModal('edit-profile-modal'); msg.classList.add('hidden'); btn.disabled = false; btn.textContent = 'Save Changes'; }, 1200);
+  } catch (e) {
+    msg.textContent = e.code === 'auth/requires-recent-login'
+      ? 'Please logout and login again to change email.'
+      : e.code === 'auth/email-already-in-use'
+      ? 'This email is already in use.'
+      : 'Failed to update. Try again.';
+    msg.className = 'alert alert-error';
+    btn.disabled = false; btn.textContent = 'Save Changes';
+  }
 };
 
 // ── Profile Panel ─────────────────────────────────────────────
