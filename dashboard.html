@@ -156,34 +156,6 @@
     </div>
   </div>
 
-  <!-- Settings Modal -->
-  <div id="settings-modal" class="modal hidden">
-    <div class="modal-box">
-      <h3>⚙️ Settings</h3>
-      <div class="form-group">
-        <label>Full Name</label>
-        <input type="text" id="settings-name" />
-      </div>
-      <div class="form-group">
-        <label>Currency</label>
-        <select id="settings-currency">
-          <option value="₹">₹ INR</option>
-          <option value="$">$ USD</option>
-          <option value="€">€ EUR</option>
-          <option value="£">£ GBP</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Overall Monthly Budget</label>
-        <input type="number" id="settings-budget" placeholder="₹ 0" />
-      </div>
-      <div class="modal-actions">
-        <button class="btn btn-outline" onclick="closeModal('settings-modal')">Cancel</button>
-        <button class="btn btn-primary" onclick="saveSettings()">Save</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Profile Panel Overlay -->
   <div id="profile-overlay" class="profile-overlay hidden" onclick="closeProfile()"></div>
 
