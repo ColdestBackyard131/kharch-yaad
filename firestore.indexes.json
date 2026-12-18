@@ -1,7 +1,6 @@
 {
   "indexes": [
     {
-<<<<<<< HEAD
       "collectionGroup": "incomes",
       "queryScope": "COLLECTION",
       "fields": [
@@ -20,8 +19,6 @@
       ]
     },
     {
-=======
->>>>>>> 9b0f4c0dd803fcb132ccc574a323c58447268cac
       "collectionGroup": "expenses",
       "queryScope": "COLLECTION",
       "fields": [

@@ -146,6 +146,7 @@ window.changeDate = function (dir) {
 async function loadExpenses() {
   if (!currentAccountId) return;
   const dateStr = currentDate.toISOString().split('T')[0];
+  // Simple query without orderBy to avoid index requirement
   const [expSnap, incSnap] = await Promise.all([
     getDocs(query(
       collection(db, 'expenses'),
@@ -157,13 +158,14 @@ async function loadExpenses() {
       collection(db, 'incomes'),
       where('uid',       '==', currentUser.uid),
       where('accountId', '==', currentAccountId),
-      where('date',      '==', dateStr),
-      orderBy('createdAt', 'asc')))
+      where('date',      '==', dateStr)))
   ]);
   allExpenses = [];
   allIncomes  = [];
   expSnap.forEach(d => allExpenses.push({ id: d.id, ...d.data() }));
   incSnap.forEach(d => allIncomes.push({ id: d.id, ...d.data() }));
+  // sort incomes by createdAt client-side
+  allIncomes.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
   voucherCounter = allExpenses.length + 1;
   renderExpenses(allExpenses, allIncomes);
 }

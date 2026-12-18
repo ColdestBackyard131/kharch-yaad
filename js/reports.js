@@ -99,12 +99,13 @@ window.generateReport = async function (type) {
   reportData = [];
   snap.forEach(d => reportData.push({ id: d.id, ...d.data() }));
 
-  // Fetch incomes for same period
+  // Fetch incomes for same period — simple query, sort client-side
   let iq = query(collection(db, 'incomes'), where('uid', '==', currentUser.uid), where('date', '>=', fromDate), where('date', '<=', toDate));
   if (accountId && accountId !== 'all') iq = query(collection(db, 'incomes'), where('uid', '==', currentUser.uid), where('accountId', '==', accountId), where('date', '>=', fromDate), where('date', '<=', toDate));
   const iSnap = await getDocs(iq);
   incomeData = [];
   iSnap.forEach(d => incomeData.push({ id: d.id, ...d.data() }));
+  incomeData.sort((a, b) => a.date.localeCompare(b.date));
 
   // Apply extra filters
   if (category && category !== 'all') reportData = reportData.filter(e => e.category === category);
@@ -115,7 +116,7 @@ window.generateReport = async function (type) {
 
   document.getElementById('report-loading').classList.add('hidden');
 
-  if (reportData.length === 0) {
+  if (reportData.length === 0 && incomeData.length === 0) {
     document.getElementById('report-empty').classList.remove('hidden');
     return;
   }
@@ -128,8 +129,8 @@ function renderReport(data, type) {
   const currency = userProfile.currency || '₹';
   const total = data.reduce((s, e) => s + e.amount, 0);
   const totalIncome = incomeData.reduce((s, i) => s + i.amount, 0);
-  const highest = Math.max(...data.map(e => e.amount));
-  const avg = total / data.length;
+  const highest = data.length ? Math.max(...data.map(e => e.amount)) : 0;
+  const avg = data.length ? total / data.length : 0;
 
   document.getElementById('rpt-total').textContent   = `${currency}${total.toLocaleString('en-IN')}`;
   document.getElementById('rpt-count').textContent   = data.length;

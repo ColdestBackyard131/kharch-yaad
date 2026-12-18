@@ -358,7 +358,6 @@ body.dark-mode .cat-group-label { background: #0f0f1a; }
 body.dark-mode .cat-item:hover,
 body.dark-mode .profile-item:hover { background: #2d2d44; }
 body.dark-mode .app-body .bg-video-overlay { background: rgba(10,10,26,0.85); }
-<<<<<<< HEAD
 
 /* ===== INCOME FEATURE ===== */
 .add-btns-row { display: flex; gap: 10px; margin-bottom: 16px; }
@@ -375,5 +374,3 @@ body.dark-mode .app-body .bg-video-overlay { background: rgba(10,10,26,0.85); }
 .income-row td { background: #f0fdf4; }
 body.dark-mode .income-card { background: #052e16; border-left-color: #16a34a; }
 body.dark-mode .income-row td { background: #052e16; }
-=======
->>>>>>> 9b0f4c0dd803fcb132ccc574a323c58447268cac
