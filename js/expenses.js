@@ -164,6 +164,7 @@ async function loadExpenses() {
   allIncomes  = [];
   expSnap.forEach(d => allExpenses.push({ id: d.id, ...d.data() }));
   incSnap.forEach(d => allIncomes.push({ id: d.id, ...d.data() }));
+  alert('DEBUG: date=' + dateStr + ' accountId=' + currentAccountId + ' incomes=' + allIncomes.length + ' expenses=' + allExpenses.length);
   // sort incomes by createdAt client-side
   allIncomes.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
   voucherCounter = allExpenses.length + 1;
