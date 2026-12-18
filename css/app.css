@@ -361,8 +361,8 @@ body.dark-mode .app-body .bg-video-overlay { background: rgba(10,10,26,0.85); }
 
 /* ===== INCOME FEATURE ===== */
 .add-btns-row { display: flex; gap: 10px; margin-bottom: 16px; }
-.add-btns-row .add-expense-btn { flex: 1; margin-bottom: 0; }
-.add-income-btn { flex: 1; padding: 16px; background: #16a34a; color: #fff; border: none; border-radius: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; letter-spacing: 1px; box-shadow: 0 4px 16px rgba(22,163,74,0.3); transition: all 0.2s; }
+.add-btns-row .add-expense-btn { flex: 1; margin-bottom: 0; font-size: 0.85rem; padding: 14px 8px; }
+.add-income-btn { flex: 1; padding: 14px 8px; background: #16a34a; color: #fff; border: none; border-radius: 14px; font-size: 0.85rem; font-weight: 700; cursor: pointer; letter-spacing: 0.5px; box-shadow: 0 4px 16px rgba(22,163,74,0.3); transition: all 0.2s; }
 .add-income-btn:hover { background: #15803d; transform: translateY(-1px); }
 .btn-success { background: #16a34a; color: #fff; }
 .btn-success:hover { background: #15803d; }
@@ -374,3 +374,11 @@ body.dark-mode .app-body .bg-video-overlay { background: rgba(10,10,26,0.85); }
 .income-row td { background: #f0fdf4; }
 body.dark-mode .income-card { background: #052e16; border-left-color: #16a34a; }
 body.dark-mode .income-row td { background: #052e16; }
+
+/* ===== RECEIVED AMOUNT SECTION ===== */
+.received-section { margin-top: 14px; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+.received-toggle { background: #16a34a; color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 700; font-size: 0.95rem; }
+.received-toggle span:nth-child(2) { font-size: 0.82rem; opacity: 0.9; font-weight: 600; }
+.received-list { display: flex; flex-direction: column; gap: 0; background: #f0fdf4; }
+.received-list .income-card { border-radius: 0; box-shadow: none; border-left: 4px solid #16a34a; border-bottom: 1px solid #bbf7d0; }
+.received-list .income-card:last-child { border-bottom: none; }
