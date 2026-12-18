@@ -5,6 +5,7 @@ import { collection, query, where, getDocs, getDoc, doc } from "https://www.gsta
 let currentUser = null;
 let userProfile = null;
 let reportData = [];
+let incomeData = [];
 let pieChartInstance = null;
 let barChartInstance = null;
 
@@ -98,6 +99,13 @@ window.generateReport = async function (type) {
   reportData = [];
   snap.forEach(d => reportData.push({ id: d.id, ...d.data() }));
 
+  // Fetch incomes for same period
+  let iq = query(collection(db, 'incomes'), where('uid', '==', currentUser.uid), where('date', '>=', fromDate), where('date', '<=', toDate));
+  if (accountId && accountId !== 'all') iq = query(collection(db, 'incomes'), where('uid', '==', currentUser.uid), where('accountId', '==', accountId), where('date', '>=', fromDate), where('date', '<=', toDate));
+  const iSnap = await getDocs(iq);
+  incomeData = [];
+  iSnap.forEach(d => incomeData.push({ id: d.id, ...d.data() }));
+
   // Apply extra filters
   if (category && category !== 'all') reportData = reportData.filter(e => e.category === category);
   if (payment && payment !== 'all') reportData = reportData.filter(e => e.payment === payment);
@@ -119,13 +127,17 @@ window.generateReport = async function (type) {
 function renderReport(data, type) {
   const currency = userProfile.currency || '₹';
   const total = data.reduce((s, e) => s + e.amount, 0);
+  const totalIncome = incomeData.reduce((s, i) => s + i.amount, 0);
   const highest = Math.max(...data.map(e => e.amount));
   const avg = total / data.length;
 
-  document.getElementById('rpt-total').textContent = `${currency}${total.toLocaleString('en-IN')}`;
-  document.getElementById('rpt-count').textContent = data.length;
+  document.getElementById('rpt-total').textContent   = `${currency}${total.toLocaleString('en-IN')}`;
+  document.getElementById('rpt-count').textContent   = data.length;
   document.getElementById('rpt-highest').textContent = `${currency}${highest.toLocaleString('en-IN')}`;
-  document.getElementById('rpt-avg').textContent = `${currency}${Math.round(avg).toLocaleString('en-IN')}`;
+  document.getElementById('rpt-avg').textContent     = `${currency}${Math.round(avg).toLocaleString('en-IN')}`;
+  document.getElementById('rpt-income').textContent  = `${currency}${totalIncome.toLocaleString('en-IN')}`;
+  document.getElementById('rpt-balance').textContent = `${currency}${(totalIncome - total).toLocaleString('en-IN')}`;
+  document.getElementById('rpt-balance').style.color = (totalIncome - total) >= 0 ? '#16a34a' : '#dc2626';
 
   // Category breakdown
   const catMap = {};
@@ -188,12 +200,27 @@ function renderReport(data, type) {
     catBody.appendChild(tr);
   });
 
-  // Detail table
+  // Detail table — merge expenses + incomes, sort by date, show running balance
   const detBody = document.getElementById('detail-table-body');
   detBody.innerHTML = '';
-  data.forEach(e => {
+
+  // Build merged list
+  const merged = [
+    ...data.map(e => ({ ...e, _type: 'expense' })),
+    ...incomeData.map(i => ({ ...i, _type: 'income' }))
+  ].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+
+  let balance = 0;
+  merged.forEach(row => {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td style="font-family:monospace;font-size:0.75rem">${e.voucher}</td><td>${formatDate(e.date)}</td><td>${e.category}</td><td>${e.description || '—'}</td><td>${e.payment}</td><td><strong>${currency}${e.amount.toLocaleString('en-IN')}</strong></td>`;
+    if (row._type === 'income') {
+      balance += row.amount;
+      tr.className = 'income-row';
+      tr.innerHTML = `<td style="font-family:monospace;font-size:0.75rem">💰 RCV</td><td>${formatDate(row.date)}</td><td>Received Amount</td><td>From: ${row.receivedFrom}${row.note ? ' — ' + row.note : ''}</td><td>${row.payment}</td><td style="color:#16a34a"><strong>+${currency}${row.amount.toLocaleString('en-IN')}</strong></td><td style="color:${balance>=0?'#16a34a':'#dc2626'}"><strong>${currency}${balance.toLocaleString('en-IN')}</strong></td>`;
+    } else {
+      balance -= row.amount;
+      tr.innerHTML = `<td style="font-family:monospace;font-size:0.75rem">${row.voucher}</td><td>${formatDate(row.date)}</td><td>${row.category}</td><td>${row.description || '—'}</td><td>${row.payment}</td><td><strong>${currency}${row.amount.toLocaleString('en-IN')}</strong></td><td style="color:${balance>=0?'#16a34a':'#dc2626'}"><strong>${currency}${balance.toLocaleString('en-IN')}</strong></td>`;
+    }
     detBody.appendChild(tr);
   });
 }
@@ -204,32 +231,40 @@ window.exportPDF = function () {
   const pdf = new jsPDF();
   const currency = userProfile.currency || '₹';
   const total = reportData.reduce((s, e) => s + e.amount, 0);
+  const totalIncome = incomeData.reduce((s, i) => s + i.amount, 0);
 
-  pdf.setFontSize(20);
-  pdf.setTextColor(108, 99, 255);
+  pdf.setFontSize(20); pdf.setTextColor(108, 99, 255);
   pdf.text('Kharch Yaad', 14, 20);
-  pdf.setFontSize(12);
-  pdf.setTextColor(100);
+  pdf.setFontSize(12); pdf.setTextColor(100);
   pdf.text('Har Kharch, Yaad Rahe', 14, 28);
-  pdf.setDrawColor(108, 99, 255);
-  pdf.line(14, 32, 196, 32);
-
-  pdf.setFontSize(11);
-  pdf.setTextColor(0);
+  pdf.setDrawColor(108, 99, 255); pdf.line(14, 32, 196, 32);
+  pdf.setFontSize(11); pdf.setTextColor(0);
   pdf.text(`Report Period: ${reportData[0]?.date || ''} to ${reportData[reportData.length - 1]?.date || ''}`, 14, 42);
   pdf.text(`Total Expenses: ${currency}${total.toLocaleString('en-IN')}`, 14, 50);
-  pdf.text(`Total Transactions: ${reportData.length}`, 14, 58);
+  pdf.text(`Total Received: ${currency}${totalIncome.toLocaleString('en-IN')}`, 14, 58);
+  pdf.text(`Balance: ${currency}${(totalIncome - total).toLocaleString('en-IN')}`, 14, 66);
 
-  pdf.autoTable({
-    startY: 66,
-    head: [['Voucher', 'Date', 'Category', 'Description', 'Payment', 'Amount']],
-    body: reportData.map(e => [e.voucher, e.date, e.category, e.description || '—', e.payment, `${currency}${e.amount.toLocaleString('en-IN')}`]),
-    headStyles: { fillColor: [108, 99, 255], textColor: 255, fontStyle: 'bold' },
-    alternateRowStyles: { fillColor: [243, 240, 255] },
-    foot: [['', '', '', '', 'TOTAL', `${currency}${total.toLocaleString('en-IN')}`]],
-    footStyles: { fillColor: [108, 99, 255], textColor: 255, fontStyle: 'bold' }
+  const merged = [
+    ...reportData.map(e => ({ ...e, _type: 'expense' })),
+    ...incomeData.map(i => ({ ...i, _type: 'income' }))
+  ].sort((a, b) => a.date.localeCompare(b.date));
+
+  let bal = 0;
+  const body = merged.map(row => {
+    if (row._type === 'income') { bal += row.amount; return ['💰 RCV', row.date, `Received from ${row.receivedFrom}`, row.note || '', row.payment, `+${currency}${row.amount.toLocaleString('en-IN')}`, `${currency}${bal.toLocaleString('en-IN')}`]; }
+    bal -= row.amount;
+    return [row.voucher, row.date, row.category, row.description || '—', row.payment, `${currency}${row.amount.toLocaleString('en-IN')}`, `${currency}${bal.toLocaleString('en-IN')}`];
   });
 
+  pdf.autoTable({
+    startY: 74,
+    head: [['Voucher', 'Date', 'Category', 'Description', 'Payment', 'Amount', 'Balance']],
+    body,
+    headStyles: { fillColor: [108, 99, 255], textColor: 255, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [243, 240, 255] },
+    foot: [['', '', '', '', 'TOTAL', `${currency}${total.toLocaleString('en-IN')}`, `${currency}${(totalIncome-total).toLocaleString('en-IN')}`]],
+    footStyles: { fillColor: [108, 99, 255], textColor: 255, fontStyle: 'bold' }
+  });
   pdf.save(`KharchYaad_Report_${new Date().toISOString().split('T')[0]}.pdf`);
 };
 
@@ -237,20 +272,30 @@ window.exportPDF = function () {
 window.exportExcel = function () {
   const currency = userProfile.currency || '₹';
   const total = reportData.reduce((s, e) => s + e.amount, 0);
+  const totalIncome = incomeData.reduce((s, i) => s + i.amount, 0);
 
-  // Sheet 1: Details
+  const merged = [
+    ...reportData.map(e => ({ ...e, _type: 'expense' })),
+    ...incomeData.map(i => ({ ...i, _type: 'income' }))
+  ].sort((a, b) => a.date.localeCompare(b.date));
+
+  let bal = 0;
   const detailData = [
-    ['Voucher', 'Date', 'Category', 'Description', 'Payment Method', 'Amount'],
-    ...reportData.map(e => [e.voucher, e.date, e.category, e.description || '', e.payment, e.amount]),
-    ['', '', '', '', 'TOTAL', total]
+    ['Voucher', 'Date', 'Category / Source', 'Description', 'Payment Method', 'Amount', 'Balance'],
+    ...merged.map(row => {
+      if (row._type === 'income') { bal += row.amount; return ['RCV', row.date, `Received from ${row.receivedFrom}`, row.note || '', row.payment, row.amount, bal]; }
+      bal -= row.amount;
+      return [row.voucher, row.date, row.category, row.description || '', row.payment, -row.amount, bal];
+    }),
+    ['', '', '', '', 'TOTAL EXPENSE', total, ''],
+    ['', '', '', '', 'TOTAL RECEIVED', totalIncome, ''],
+    ['', '', '', '', 'BALANCE', totalIncome - total, '']
   ];
 
-  // Sheet 2: Category Summary
   const catMap = {};
   reportData.forEach(e => { catMap[e.category] = catMap[e.category] || { count: 0, amount: 0 }; catMap[e.category].count++; catMap[e.category].amount += e.amount; });
   const catData = [['Category', 'Transactions', 'Total Amount'], ...Object.entries(catMap).sort((a, b) => b[1].amount - a[1].amount).map(([c, v]) => [c, v.count, v.amount])];
 
-  // Sheet 3: Payment Summary
   const payMap = {};
   reportData.forEach(e => { payMap[e.payment] = payMap[e.payment] || { count: 0, amount: 0 }; payMap[e.payment].count++; payMap[e.payment].amount += e.amount; });
   const payData = [['Payment Method', 'Transactions', 'Total Amount'], ...Object.entries(payMap).map(([p, v]) => [p, v.count, v.amount])];
@@ -264,8 +309,17 @@ window.exportExcel = function () {
 
 // ===== EXPORT CSV =====
 window.exportCSV = function () {
-  const rows = [['Voucher', 'Date', 'Category', 'Description', 'Payment', 'Amount']];
-  reportData.forEach(e => rows.push([e.voucher, e.date, e.category, e.description || '', e.payment, e.amount]));
+  const merged = [
+    ...reportData.map(e => ({ ...e, _type: 'expense' })),
+    ...incomeData.map(i => ({ ...i, _type: 'income' }))
+  ].sort((a, b) => a.date.localeCompare(b.date));
+
+  const rows = [['Voucher', 'Date', 'Category / Source', 'Description', 'Payment', 'Amount', 'Balance']];
+  let bal = 0;
+  merged.forEach(row => {
+    if (row._type === 'income') { bal += row.amount; rows.push(['RCV', row.date, `Received from ${row.receivedFrom}`, row.note || '', row.payment, row.amount, bal]); }
+    else { bal -= row.amount; rows.push([row.voucher, row.date, row.category, row.description || '', row.payment, row.amount, bal]); }
+  });
   const csv = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
   const a = document.createElement('a');
