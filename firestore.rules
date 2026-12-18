@@ -33,12 +33,15 @@ service cloud.firestore {
       allow create: if isAuth() && request.resource.data.uid == request.auth.uid;
     }
 
+<<<<<<< HEAD
     // ── incomes/{incomeId} ───────────────────────────────────
     match /incomes/{incomeId} {
       allow read, update, delete: if isAuth() && resource.data.uid == request.auth.uid;
       allow create: if isAuth() && request.resource.data.uid == request.auth.uid;
     }
 
+=======
+>>>>>>> 9b0f4c0dd803fcb132ccc574a323c58447268cac
     // ── Deny everything else ─────────────────────────────────
     match /{document=**} {
       allow read, write: if false;

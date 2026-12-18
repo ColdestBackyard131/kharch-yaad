@@ -1,1 +1,18 @@
+<<<<<<< HEAD
 js/firebase-config.js 
+=======
+# Firebase
+.firebase/
+firebase-debug.log
+
+# Node
+node_modules/
+
+# Environment / secrets
+.env
+.env.local
+
+# OS files
+.DS_Store
+Thumbs.db
+>>>>>>> 9b0f4c0dd803fcb132ccc574a323c58447268cac
