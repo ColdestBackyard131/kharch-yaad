@@ -163,6 +163,8 @@ async function loadExpenses() {
   allIncomes  = [];
   expSnap.forEach(d => allExpenses.push({ id: d.id, ...d.data() }));
   incSnap.forEach(d => allIncomes.push({ id: d.id, ...d.data() }));
+  // filter client-side by date as safety net (in case date field mismatch)
+  allIncomes = allIncomes.filter(i => i.date === dateStr);
   allIncomes.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
   voucherCounter = allExpenses.length + 1;
   renderExpenses(allExpenses, allIncomes);
