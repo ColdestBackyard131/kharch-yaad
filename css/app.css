@@ -361,7 +361,7 @@ body.dark-mode .app-body .bg-video-overlay { background: rgba(10,10,26,0.85); }
 
 /* ===== INCOME FEATURE ===== */
 .add-btns-row { display: flex; gap: 10px; margin-bottom: 16px; }
-.add-btns-row .add-expense-btn { flex: 1; margin-bottom: 0; font-size: 0.85rem; padding: 14px 8px; }
+.add-btns-row .add-expense-btn { flex: 1; width: auto; margin-bottom: 0; font-size: 0.85rem; padding: 14px 8px; }
 .add-income-btn { flex: 1; padding: 14px 8px; background: #16a34a; color: #fff; border: none; border-radius: 14px; font-size: 0.85rem; font-weight: 700; cursor: pointer; letter-spacing: 0.5px; box-shadow: 0 4px 16px rgba(22,163,74,0.3); transition: all 0.2s; }
 .add-income-btn:hover { background: #15803d; transform: translateY(-1px); }
 .btn-success { background: #16a34a; color: #fff; }
