@@ -230,9 +230,21 @@ function renderReport(data, type) {
 window.exportPDF = function () {
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF();
-  const currency = userProfile.currency || '₹';
+
+  // Use plain Rs. instead of ₹ — jsPDF default font doesn't support it
+  const fmt = n => `Rs.${Number(n).toLocaleString('en-IN')}`;
   const total = reportData.reduce((s, e) => s + e.amount, 0);
   const totalIncome = incomeData.reduce((s, i) => s + i.amount, 0);
+
+  const merged = [
+    ...reportData.map(e => ({ ...e, _type: 'expense' })),
+    ...incomeData.map(i => ({ ...i, _type: 'income' }))
+  ].sort((a, b) => a.date.localeCompare(b.date));
+
+  // Derive actual date range from merged data
+  const allDates = merged.map(r => r.date).sort();
+  const fromDate = allDates[0] || '';
+  const toDate   = allDates[allDates.length - 1] || '';
 
   pdf.setFontSize(20); pdf.setTextColor(108, 99, 255);
   pdf.text('Kharch Yaad', 14, 20);
@@ -240,30 +252,54 @@ window.exportPDF = function () {
   pdf.text('Har Kharch, Yaad Rahe', 14, 28);
   pdf.setDrawColor(108, 99, 255); pdf.line(14, 32, 196, 32);
   pdf.setFontSize(11); pdf.setTextColor(0);
-  pdf.text(`Report Period: ${reportData[0]?.date || ''} to ${reportData[reportData.length - 1]?.date || ''}`, 14, 42);
-  pdf.text(`Total Expenses: ${currency}${total.toLocaleString('en-IN')}`, 14, 50);
-  pdf.text(`Total Received: ${currency}${totalIncome.toLocaleString('en-IN')}`, 14, 58);
-  pdf.text(`Balance: ${currency}${(totalIncome - total).toLocaleString('en-IN')}`, 14, 66);
-
-  const merged = [
-    ...reportData.map(e => ({ ...e, _type: 'expense' })),
-    ...incomeData.map(i => ({ ...i, _type: 'income' }))
-  ].sort((a, b) => a.date.localeCompare(b.date));
+  pdf.text(`Report Period: ${fromDate} to ${toDate}`, 14, 42);
+  pdf.text(`Total Expenses: ${fmt(total)}`, 14, 50);
+  pdf.text(`Total Received: ${fmt(totalIncome)}`, 14, 58);
+  pdf.text(`Balance: ${fmt(totalIncome - total)}`, 14, 66);
 
   let bal = 0;
   const body = merged.map(row => {
-    if (row._type === 'income') { bal += row.amount; return ['💰 RCV', row.date, `Received from ${row.receivedFrom}`, row.note || '', row.payment, `+${currency}${row.amount.toLocaleString('en-IN')}`, `${currency}${bal.toLocaleString('en-IN')}`]; }
+    if (row._type === 'income') {
+      bal += row.amount;
+      return [
+        'RCV',
+        row.date,
+        `Received from ${row.receivedFrom}`,
+        row.note || '-',
+        row.payment,
+        `+${fmt(row.amount)}`,
+        fmt(bal)
+      ];
+    }
     bal -= row.amount;
-    return [row.voucher, row.date, row.category, row.description || '—', row.payment, `${currency}${row.amount.toLocaleString('en-IN')}`, `${currency}${bal.toLocaleString('en-IN')}`];
+    return [
+      row.voucher || '-',
+      row.date,
+      row.category,
+      row.description || '-',
+      row.payment,
+      fmt(row.amount),
+      fmt(bal)
+    ];
   });
 
   pdf.autoTable({
     startY: 74,
     head: [['Voucher', 'Date', 'Category', 'Description', 'Payment', 'Amount', 'Balance']],
     body,
+    styles: { font: 'helvetica', fontSize: 9, cellPadding: 3 },
     headStyles: { fillColor: [108, 99, 255], textColor: 255, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [243, 240, 255] },
-    foot: [['', '', '', '', 'TOTAL', `${currency}${total.toLocaleString('en-IN')}`, `${currency}${(totalIncome-total).toLocaleString('en-IN')}`]],
+    columnStyles: {
+      0: { cellWidth: 38 },
+      1: { cellWidth: 24 },
+      2: { cellWidth: 36 },
+      3: { cellWidth: 36 },
+      4: { cellWidth: 22 },
+      5: { cellWidth: 24, halign: 'right' },
+      6: { cellWidth: 24, halign: 'right' }
+    },
+    foot: [['', '', '', '', 'TOTAL', fmt(total), fmt(totalIncome - total)]],
     footStyles: { fillColor: [108, 99, 255], textColor: 255, fontStyle: 'bold' }
   });
   pdf.save(`KharchYaad_Report_${new Date().toISOString().split('T')[0]}.pdf`);

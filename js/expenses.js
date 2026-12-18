@@ -166,7 +166,12 @@ async function loadExpenses() {
   // filter client-side by date as safety net (in case date field mismatch)
   allIncomes = allIncomes.filter(i => i.date === dateStr);
   allIncomes.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
-  voucherCounter = allExpenses.length + 1;
+  // Derive counter from max existing voucher to avoid duplicates after deletions
+  voucherCounter = 1;
+  allExpenses.forEach(e => {
+    const match = e.voucher && e.voucher.match(/-0*(\d+)$/);
+    if (match) voucherCounter = Math.max(voucherCounter, parseInt(match[1]) + 1);
+  });
   renderExpenses(allExpenses, allIncomes);
 }
 
