@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kharch Yaad — Register</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body class="auth-body">
+  <video class="bg-video" autoplay muted loop playsinline src="9668945-hd_1080_1920_25fps.mp4"></video>
+  <div class="bg-video-overlay"></div>
+
+  <div class="auth-container">
+
+    <div class="auth-logo">
+      <div class="logo-icon">₹</div>
+      <h1 class="logo-title">Kharch Yaad</h1>
+      <p class="logo-tagline">Create your free account</p>
+    </div>
+
+    <div class="auth-card">
+      <h2 class="auth-heading">Create Account</h2>
+
+      <div id="reg-error" class="alert alert-error hidden"></div>
+      <div id="reg-success" class="alert alert-success hidden"></div>
+
+      <form id="register-form" novalidate>
+
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="reg-name" placeholder="Your full name" required />
+        </div>
+
+        <div class="form-group">
+          <label>Email (used as Login ID)</label>
+          <input type="email" id="reg-email" placeholder="you@email.com" required />
+        </div>
+
+        <div class="form-group">
+          <label>Password</label>
+          <div class="input-eye">
+            <input type="password" id="reg-password" placeholder="Min 6 characters" required />
+            <span class="eye-toggle" onclick="toggleEye('reg-password', this)">👁️</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <div class="input-eye">
+            <input type="password" id="reg-confirm" placeholder="Repeat password" required />
+            <span class="eye-toggle" onclick="toggleEye('reg-confirm', this)">👁️</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Primary Use of this App</label>
+          <select id="reg-purpose" required>
+            <option value="">— Select —</option>
+            <option value="Home Expenses">🏠 Home Expenses</option>
+            <option value="Personal Expenses">👤 Personal Expenses</option>
+            <option value="Family Expenses">👨‍👩‍👧 Family Expenses</option>
+            <option value="Business Expenses">💼 Business Expenses</option>
+            <option value="Other">📦 Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Currency</label>
+          <select id="reg-currency">
+            <option value="₹">₹ INR — Indian Rupee</option>
+            <option value="$">$ USD — US Dollar</option>
+            <option value="€">€ EUR — Euro</option>
+            <option value="£">£ GBP — British Pound</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Country</label>
+          <input type="text" id="reg-country" placeholder="India" value="India" />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="reg-btn">
+          <span class="btn-text">CREATE ACCOUNT</span>
+          <span class="btn-loader hidden">⏳</span>
+        </button>
+
+      </form>
+
+      <div class="auth-divider">or</div>
+      <p class="auth-link">
+        Already have an account?
+        <a href="index.html"><strong>Login</strong></a>
+      </p>
+    </div>
+
+  </div>
+
+  <script type="module" src="js/auth.js"></script>
+  <script>
+    function toggleEye(id, el) {
+      const inp = document.getElementById(id);
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      el.textContent = inp.type === 'password' ? '👁️' : '🙈';
+    }
+  </script>
+
+</body>
+</html>

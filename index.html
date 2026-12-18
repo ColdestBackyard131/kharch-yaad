@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kharch Yaad — Login</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/app.css" />
+  <link rel="icon" href="assets/icons/icon-192.png" />
+</head>
+<body class="auth-body">
+  <video class="bg-video" autoplay muted loop playsinline src="9668945-hd_1080_1920_25fps.mp4"></video>
+  <div class="bg-video-overlay"></div>
+
+  <div class="auth-container">
+
+    <!-- Logo -->
+    <div class="auth-logo">
+      <div class="logo-icon">₹</div>
+      <h1 class="logo-title">Kharch Yaad</h1>
+      <p class="logo-tagline">Har Kharch, Yaad Rahe ❤️</p>
+    </div>
+
+    <!-- Login Card -->
+    <div class="auth-card">
+      <h2 class="auth-heading">Welcome Back</h2>
+      <p class="auth-sub">Login to your account</p>
+
+      <div id="login-error" class="alert alert-error hidden"></div>
+
+      <form id="login-form" novalidate>
+
+        <div class="form-group">
+          <label>Email / Login ID</label>
+          <input type="email" id="login-email" placeholder="you@email.com" required autocomplete="email" />
+        </div>
+
+        <div class="form-group">
+          <label>Password</label>
+          <div class="input-eye">
+            <input type="password" id="login-password" placeholder="Enter password" required autocomplete="current-password" />
+            <span class="eye-toggle" onclick="toggleEye('login-password', this)">👁️</span>
+          </div>
+        </div>
+
+        <div class="form-check">
+          <input type="checkbox" id="stay-login" checked />
+          <label for="stay-login">Stay logged in</label>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="login-btn">
+          <span class="btn-text">LOGIN</span>
+          <span class="btn-loader hidden">⏳</span>
+        </button>
+
+      </form>
+
+      <p class="auth-link">
+        <a href="#" id="forgot-link">Forgot Password?</a>
+      </p>
+
+      <div class="auth-divider">or</div>
+
+      <p class="auth-link">
+        Don't have an account?
+        <a href="register.html"><strong>Register</strong></a>
+      </p>
+    </div>
+
+  </div>
+
+  <!-- Forgot Password Modal -->
+  <div id="forgot-modal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Reset Password</h3>
+      <p>Enter your email to receive a reset link.</p>
+      <input type="email" id="forgot-email" placeholder="your@email.com" />
+      <div id="forgot-msg" class="alert hidden"></div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeForgot()">Cancel</button>
+        <button class="btn btn-primary" onclick="sendReset()">Send Link</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/auth.js"></script>
+  <script>
+    function toggleEye(id, el) {
+      const inp = document.getElementById(id);
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      el.textContent = inp.type === 'password' ? '👁️' : '🙈';
+    }
+    function closeForgot() {
+      document.getElementById('forgot-modal').classList.add('hidden');
+    }
+    document.getElementById('forgot-link').onclick = (e) => {
+      e.preventDefault();
+      document.getElementById('forgot-modal').classList.remove('hidden');
+    };
+  </script>
+
+</body>
+</html>
