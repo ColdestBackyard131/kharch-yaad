@@ -376,9 +376,9 @@ body.dark-mode .income-card { background: #052e16; border-left-color: #16a34a; }
 body.dark-mode .income-row td { background: #052e16; }
 
 /* ===== RECEIVED AMOUNT SECTION ===== */
-.received-section { margin-top: 14px; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+#received-section { margin-top: 8px; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
 .received-toggle { background: #16a34a; color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 700; font-size: 0.95rem; }
 .received-toggle span:nth-child(2) { font-size: 0.82rem; opacity: 0.9; font-weight: 600; }
-.received-list { display: flex; flex-direction: column; gap: 0; background: #f0fdf4; }
-.received-list .income-card { border-radius: 0; box-shadow: none; border-left: 4px solid #16a34a; border-bottom: 1px solid #bbf7d0; }
-.received-list .income-card:last-child { border-bottom: none; }
+#received-list { background: #f0fdf4; }
+#received-list .income-card { border-radius: 0; box-shadow: none; border-left: 4px solid #16a34a; border-bottom: 1px solid #bbf7d0; }
+#received-list .income-card:last-child { border-bottom: none; }

@@ -190,21 +190,20 @@ function renderExpenses(list, incomes = []) {
     document.getElementById('day-footer-total').textContent = `${currency}${total.toLocaleString('en-IN')}`;
   }
 
-  // Render received amount section separately
+  // Received section — collapsible, right below expense list
   const recSection = document.getElementById('received-section');
   const recList    = document.getElementById('received-list');
   const recSummary = document.getElementById('received-summary');
   recList.innerHTML = '';
 
   if (incomes.length === 0) {
-    recSection.classList.add('hidden');
+    recSection.style.display = 'none';
   } else {
-    recSection.classList.remove('hidden');
+    recSection.style.display = 'block';
     const totalIncome = incomes.reduce((s, i) => s + i.amount, 0);
     recSummary.textContent = `${incomes.length} entr${incomes.length !== 1 ? 'ies' : 'y'} · +${currency}${totalIncome.toLocaleString('en-IN')}`;
     incomes.forEach(inc => recList.appendChild(makeIncomeCard(inc, currency)));
-    // always show list expanded when loaded
-    recList.classList.remove('hidden');
+    recList.style.display = 'block';
     document.getElementById('received-arrow').textContent = '▲';
   }
 }
@@ -334,8 +333,9 @@ window.runSearch = async function () {
 window.toggleReceived = function () {
   const list  = document.getElementById('received-list');
   const arrow = document.getElementById('received-arrow');
-  const isNowHidden = list.classList.toggle('hidden');
-  arrow.textContent = isNowHidden ? '▼' : '▲';
+  const isOpen = list.style.display !== 'none';
+  list.style.display = isOpen ? 'none' : 'block';
+  arrow.textContent  = isOpen ? '▼' : '▲';
 };
 
 // ── Add Income ────────────────────────────────────────────────
