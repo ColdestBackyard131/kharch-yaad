@@ -205,6 +205,9 @@ function renderExpenses(list, incomes = []) {
     const totalIncome = incomes.reduce((s, i) => s + i.amount, 0);
     recSummary.textContent = `${incomes.length} entr${incomes.length !== 1 ? 'ies' : 'y'} · +${currency}${totalIncome.toLocaleString('en-IN')}`;
     incomes.forEach(inc => recList.appendChild(makeIncomeCard(inc, currency)));
+    // always show list expanded when loaded
+    recList.classList.remove('hidden');
+    document.getElementById('received-arrow').textContent = '▲';
   }
 }
 
@@ -333,8 +336,8 @@ window.runSearch = async function () {
 window.toggleReceived = function () {
   const list  = document.getElementById('received-list');
   const arrow = document.getElementById('received-arrow');
-  const open  = list.classList.toggle('hidden');
-  arrow.textContent = open ? '▼' : '▲';
+  const isNowHidden = list.classList.toggle('hidden');
+  arrow.textContent = isNowHidden ? '▼' : '▲';
 };
 
 // ── Add Income ────────────────────────────────────────────────
