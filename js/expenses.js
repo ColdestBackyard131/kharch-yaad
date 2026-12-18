@@ -164,7 +164,11 @@ async function loadExpenses() {
   allIncomes  = [];
   expSnap.forEach(d => allExpenses.push({ id: d.id, ...d.data() }));
   incSnap.forEach(d => allIncomes.push({ id: d.id, ...d.data() }));
-  alert('DEBUG: date=' + dateStr + ' accountId=' + currentAccountId + ' incomes=' + allIncomes.length + ' expenses=' + allExpenses.length);
+  // DEBUG: fetch all incomes for user to inspect stored data
+  const allIncSnap = await getDocs(query(collection(db, 'incomes'), where('uid', '==', currentUser.uid)));
+  let debugMsg = 'ALL incomes in DB:\n';
+  allIncSnap.forEach(d => { const x = d.data(); debugMsg += `date=${x.date} acct=${x.accountId} amt=${x.amount}\n`; });
+  alert(debugMsg || 'NO incomes found for this user at all');
   // sort incomes by createdAt client-side
   allIncomes.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
   voucherCounter = allExpenses.length + 1;
