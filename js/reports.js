@@ -246,16 +246,20 @@ window.exportPDF = function () {
   const fromDate = allDates[0] || '';
   const toDate   = allDates[allDates.length - 1] || '';
 
+  const M = 19; // 0.75 inch margin in mm
+  const pageW = 210;
+  const contentW = pageW - M * 2; // 172mm
+
   pdf.setFontSize(20); pdf.setTextColor(108, 99, 255);
-  pdf.text('Kharch Yaad', 14, 20);
+  pdf.text('Kharch Yaad', M, 20);
   pdf.setFontSize(12); pdf.setTextColor(100);
-  pdf.text('Har Kharch, Yaad Rahe', 14, 28);
-  pdf.setDrawColor(108, 99, 255); pdf.line(14, 32, 196, 32);
+  pdf.text('Har Kharch, Yaad Rahe', M, 28);
+  pdf.setDrawColor(108, 99, 255); pdf.line(M, 32, pageW - M, 32);
   pdf.setFontSize(11); pdf.setTextColor(0);
-  pdf.text(`Report Period: ${fromDate} to ${toDate}`, 14, 42);
-  pdf.text(`Total Expenses: ${fmt(total)}`, 14, 50);
-  pdf.text(`Total Received: ${fmt(totalIncome)}`, 14, 58);
-  pdf.text(`Balance: ${fmt(totalIncome - total)}`, 14, 66);
+  pdf.text(`Report Period: ${fromDate} to ${toDate}`, M, 42);
+  pdf.text(`Total Expenses: ${fmt(total)}`, M, 50);
+  pdf.text(`Total Received: ${fmt(totalIncome)}`, M, 58);
+  pdf.text(`Balance: ${fmt(totalIncome - total)}`, M, 66);
 
   let bal = 0;
   const body = merged.map(row => {
@@ -283,21 +287,23 @@ window.exportPDF = function () {
     ];
   });
 
+  // Column widths must sum to contentW (172mm)
   pdf.autoTable({
     startY: 74,
+    margin: { left: M, right: M },
     head: [['Voucher', 'Date', 'Category', 'Description', 'Payment', 'Amount', 'Balance']],
     body,
     styles: { font: 'helvetica', fontSize: 9, cellPadding: 3 },
     headStyles: { fillColor: [108, 99, 255], textColor: 255, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [243, 240, 255] },
     columnStyles: {
-      0: { cellWidth: 38 },
+      0: { cellWidth: 36 },
       1: { cellWidth: 24 },
-      2: { cellWidth: 36 },
-      3: { cellWidth: 36 },
-      4: { cellWidth: 22 },
-      5: { cellWidth: 24, halign: 'right' },
-      6: { cellWidth: 24, halign: 'right' }
+      2: { cellWidth: 34 },
+      3: { cellWidth: 34 },
+      4: { cellWidth: 20 },
+      5: { cellWidth: 12, halign: 'right' },
+      6: { cellWidth: 12, halign: 'right' }
     },
     foot: [['', '', '', '', 'TOTAL', fmt(total), fmt(totalIncome - total)]],
     footStyles: { fillColor: [108, 99, 255], textColor: 255, fontStyle: 'bold' }
