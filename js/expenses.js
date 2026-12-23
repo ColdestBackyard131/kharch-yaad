@@ -146,35 +146,35 @@ window.changeDate = function (dir) {
 async function loadExpenses() {
   if (!currentAccountId) return;
   const dateStr = currentDate.toISOString().split('T')[0];
-  // Simple query without orderBy to avoid index requirement
-  const [expSnap, incSnap] = await Promise.all([
-    getDocs(query(
-      collection(db, 'expenses'),
-      where('uid',       '==', currentUser.uid),
-      where('accountId', '==', currentAccountId),
-      where('date',      '==', dateStr),
-      orderBy('createdAt', 'asc'))),
-    getDocs(query(
-      collection(db, 'incomes'),
-      where('uid',  '==', currentUser.uid),
-      where('date', '==', dateStr)))
-  ]);
-  allExpenses = [];
-  allIncomes  = [];
-  expSnap.forEach(d => allExpenses.push({ id: d.id, ...d.data() }));
-  incSnap.forEach(d => allIncomes.push({ id: d.id, ...d.data() }));
-  // filter client-side by date as safety net (in case date field mismatch)
-  allIncomes = allIncomes.filter(i => i.date === dateStr);
-  allIncomes.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
-  // Derive counter from max existing voucher to avoid duplicates after deletions
-  voucherCounter = 1;
-  allExpenses.forEach(e => {
-    const match = e.voucher && e.voucher.match(/-0*(\d+)$/);
-    if (match) voucherCounter = Math.max(voucherCounter, parseInt(match[1]) + 1);
-  });
-  renderExpenses(allExpenses, allIncomes);
-  // sync date input with exp-date modal default
-  document.getElementById('exp-date').value = currentDate.toISOString().split('T')[0];
+  try {
+    const [expSnap, incSnap] = await Promise.all([
+      getDocs(query(
+        collection(db, 'expenses'),
+        where('uid',       '==', currentUser.uid),
+        where('accountId', '==', currentAccountId),
+        where('date',      '==', dateStr))),
+      getDocs(query(
+        collection(db, 'incomes'),
+        where('uid',       '==', currentUser.uid),
+        where('accountId', '==', currentAccountId),
+        where('date',      '==', dateStr)))
+    ]);
+    allExpenses = [];
+    allIncomes  = [];
+    expSnap.forEach(d => allExpenses.push({ id: d.id, ...d.data() }));
+    incSnap.forEach(d => allIncomes.push({ id: d.id, ...d.data() }));
+    allExpenses.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+    allIncomes.sort((a, b)  => (a.createdAt || '').localeCompare(b.createdAt || ''));
+    voucherCounter = 1;
+    allExpenses.forEach(e => {
+      const match = e.voucher && e.voucher.match(/-0*(\d+)$/);
+      if (match) voucherCounter = Math.max(voucherCounter, parseInt(match[1]) + 1);
+    });
+    renderExpenses(allExpenses, allIncomes);
+    document.getElementById('exp-date').value = dateStr;
+  } catch (err) {
+    console.error('loadExpenses error:', err);
+  }
 }
 
 function renderExpenses(list, incomes = []) {
@@ -265,6 +265,8 @@ function formatDate(d) {
 }
 
 // ── Search old expenses ───────────────────────────────────────
+let searchResults = [];
+
 window.openSearch = function () {
   document.getElementById('search-results').classList.add('hidden');
   document.getElementById('search-results-list').innerHTML = '';
@@ -284,58 +286,48 @@ window.runSearch = async function () {
   btn.textContent = '⏳ Searching...';
   btn.disabled = true;
 
-  // Base query — always filter by user
-  let q = query(
-    collection(db, 'expenses'),
-    where('uid', '==', currentUser.uid),
-    orderBy('date', 'desc')
-  );
-
-  // Add accountId filter only if a specific account is selected
-  if (currentAccountId) {
-    q = query(
+  try {
+    const q = query(
       collection(db, 'expenses'),
       where('uid',       '==', currentUser.uid),
-      where('accountId', '==', currentAccountId),
-      orderBy('date', 'desc')
+      where('accountId', '==', currentAccountId)
     );
+    const snap = await getDocs(q);
+    const currency = userProfile.currency || '₹';
+    searchResults = [];
+
+    snap.forEach(d => {
+      const e = { id: d.id, ...d.data() };
+      if (cat     && e.category !== cat)                          return;
+      if (from    && e.date < from)                               return;
+      if (to      && e.date > to)                                 return;
+      if (e.amount < minAmt || e.amount > maxAmt)                 return;
+      if (pay     && e.payment !== pay)                           return;
+      if (keyword && !e.category.toLowerCase().includes(keyword)
+                  && !(e.description||'').toLowerCase().includes(keyword)) return;
+      searchResults.push(e);
+    });
+    searchResults.sort((a, b) => b.date.localeCompare(a.date));
+
+    btn.textContent = '🔍 Search';
+    btn.disabled = false;
+
+    const total   = searchResults.reduce((s, e) => s + e.amount, 0);
+    document.getElementById('search-results-count').textContent = `${searchResults.length} result${searchResults.length !== 1 ? 's' : ''}`;
+    document.getElementById('search-results-total').textContent = `Total: ${currency}${total.toLocaleString('en-IN')}`;
+    const listEl = document.getElementById('search-results-list');
+    listEl.innerHTML = '';
+    if (searchResults.length === 0) {
+      listEl.innerHTML = '<div class="empty-state" style="padding:20px"><div class="empty-icon">🔍</div><div class="empty-text">No expenses found</div></div>';
+    } else {
+      searchResults.forEach(e => listEl.appendChild(makeExpenseCard(e, currency, true)));
+    }
+    document.getElementById('search-results').classList.remove('hidden');
+  } catch (err) {
+    console.error('search error:', err);
+    btn.textContent = '🔍 Search';
+    btn.disabled = false;
   }
-
-  const snap = await getDocs(q);
-  const currency = userProfile.currency || '₹';
-  let results = [];
-
-  snap.forEach(d => {
-    const e = { id: d.id, ...d.data() };
-    if (cat     && e.category !== cat)                          return;
-    if (from    && e.date < from)                               return;
-    if (to      && e.date > to)                                 return;
-    if (e.amount < minAmt || e.amount > maxAmt)                 return;
-    if (pay     && e.payment !== pay)                           return;
-    if (keyword && !e.category.toLowerCase().includes(keyword)
-                && !(e.description||'').toLowerCase().includes(keyword)) return;
-    results.push(e);
-  });
-
-  btn.textContent = '🔍 Search';
-  btn.disabled = false;
-
-  const total = results.reduce((s, e) => s + e.amount, 0);
-  const countEl = document.getElementById('search-results-count');
-  const totalEl = document.getElementById('search-results-total');
-  const listEl  = document.getElementById('search-results-list');
-
-  countEl.textContent = `${results.length} result${results.length !== 1 ? 's' : ''}`;
-  totalEl.textContent = `Total: ${currency}${total.toLocaleString('en-IN')}`;
-  listEl.innerHTML = '';
-
-  if (results.length === 0) {
-    listEl.innerHTML = '<div class="empty-state" style="padding:20px"><div class="empty-icon">🔍</div><div class="empty-text">No expenses found</div></div>';
-  } else {
-    results.forEach(e => listEl.appendChild(makeExpenseCard(e, currency, true)));
-  }
-
-  document.getElementById('search-results').classList.remove('hidden');
 };
 
 window.toggleSection = function (which) {
@@ -447,8 +439,8 @@ window.openAddExpense = function () {
 
 // ── Edit expense ──────────────────────────────────────────────
 window.openEditExpense = function (id) {
-  // look in allExpenses first, then search results
-  const e = allExpenses.find(x => x.id === id);
+  // look in allExpenses first, then searchResults
+  const e = allExpenses.find(x => x.id === id) || searchResults.find(x => x.id === id);
   if (!e) return;
   editingId = id;
   document.getElementById('expense-modal-title').textContent = 'Edit Expense';
