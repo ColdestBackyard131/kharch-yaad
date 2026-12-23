@@ -382,3 +382,24 @@ body.dark-mode .income-row td { background: #052e16; }
 #received-list { background: #f0fdf4; }
 #received-list .income-card { border-radius: 0; box-shadow: none; border-left: 4px solid #16a34a; border-bottom: 1px solid #bbf7d0; }
 #received-list .income-card:last-child { border-bottom: none; }
+
+/* ===== DATE PICKER BAR ===== */
+.date-picker-bar { display: flex; align-items: center; justify-content: space-between; background: #fff; border-radius: 14px; padding: 10px 16px; margin-bottom: 14px; box-shadow: var(--shadow); gap: 10px; }
+.date-picker-bar button { background: none; border: none; font-size: 1.6rem; cursor: pointer; color: var(--primary); padding: 0 6px; }
+.date-picker-bar input[type="date"] { flex: 1; border: 2px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 1rem; color: var(--text); background: #fafafa; outline: none; text-align: center; }
+.date-picker-bar input[type="date"]:focus { border-color: var(--primary); }
+
+/* ===== COLLAPSIBLE SECTIONS ===== */
+.collapsible-section { border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin-bottom: 10px; }
+.collapsible-header { background: var(--primary); color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 700; font-size: 0.95rem; }
+.collapsible-header-green { background: #16a34a; }
+.section-summary { font-size: 0.82rem; opacity: 0.9; font-weight: 600; }
+.collapsible-body { background: #fff; }
+.collapsible-body .expense-list { padding: 10px; gap: 8px; }
+.collapsible-body .day-footer { border-radius: 0; margin-top: 0; }
+.collapsible-body #received-list { background: #f0fdf4; }
+.collapsible-body #received-list .income-card { border-radius: 0; box-shadow: none; border-bottom: 1px solid #bbf7d0; }
+.collapsible-body #received-list .income-card:last-child { border-bottom: none; }
+body.dark-mode .collapsible-body { background: #1a1a2e; }
+body.dark-mode .date-picker-bar { background: #1a1a2e; }
+body.dark-mode .date-picker-bar input[type="date"] { background: #0f0f1a; color: var(--text); border-color: #2d2d44; }

@@ -130,12 +130,12 @@ window.switchAccount = function () {
 
 // ── Date navigator ────────────────────────────────────────────
 function setDateDisplay() {
-  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-  document.getElementById('nav-day').textContent  = days[currentDate.getDay()];
-  document.getElementById('nav-date').textContent =
-    currentDate.toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric' });
-  document.getElementById('exp-date').value = currentDate.toISOString().split('T')[0];
+  document.getElementById('date-picker').value = currentDate.toISOString().split('T')[0];
 }
+window.onDatePicked = function () {
+  const val = document.getElementById('date-picker').value;
+  if (val) { currentDate = new Date(val + 'T00:00:00'); loadExpenses(); }
+};
 window.changeDate = function (dir) {
   currentDate.setDate(currentDate.getDate() + dir);
   setDateDisplay();
@@ -173,6 +173,8 @@ async function loadExpenses() {
     if (match) voucherCounter = Math.max(voucherCounter, parseInt(match[1]) + 1);
   });
   renderExpenses(allExpenses, allIncomes);
+  // sync date input with exp-date modal default
+  document.getElementById('exp-date').value = currentDate.toISOString().split('T')[0];
 }
 
 function renderExpenses(list, incomes = []) {
@@ -187,6 +189,7 @@ function renderExpenses(list, incomes = []) {
     footer.style.display = 'none';
     document.getElementById('daily-total').textContent = `${currency}0`;
     document.getElementById('daily-count').textContent = '0 expenses';
+    document.getElementById('expenses-summary').textContent = '0 entries';
   } else {
     empty.style.display  = 'none';
     footer.style.display = 'flex';
@@ -195,9 +198,10 @@ function renderExpenses(list, incomes = []) {
     document.getElementById('daily-total').textContent      = `${currency}${total.toLocaleString('en-IN')}`;
     document.getElementById('daily-count').textContent      = `${list.length} expense${list.length !== 1 ? 's' : ''}`;
     document.getElementById('day-footer-total').textContent = `${currency}${total.toLocaleString('en-IN')}`;
+    document.getElementById('expenses-summary').textContent = `${list.length} · ${currency}${total.toLocaleString('en-IN')}`;
   }
 
-  // Received section — collapsible, right below expense list
+  // Received section
   const recSection = document.getElementById('received-section');
   const recList    = document.getElementById('received-list');
   const recSummary = document.getElementById('received-summary');
@@ -208,10 +212,8 @@ function renderExpenses(list, incomes = []) {
   } else {
     recSection.style.display = 'block';
     const totalIncome = incomes.reduce((s, i) => s + i.amount, 0);
-    recSummary.textContent = `${incomes.length} entr${incomes.length !== 1 ? 'ies' : 'y'} · +${currency}${totalIncome.toLocaleString('en-IN')}`;
+    recSummary.textContent = `${incomes.length} · +${currency}${totalIncome.toLocaleString('en-IN')}`;
     incomes.forEach(inc => recList.appendChild(makeIncomeCard(inc, currency)));
-    recList.style.display = 'block';
-    document.getElementById('received-arrow').textContent = '▲';
   }
 }
 
@@ -337,13 +339,16 @@ window.runSearch = async function () {
   document.getElementById('search-results').classList.remove('hidden');
 };
 
-window.toggleReceived = function () {
-  const list  = document.getElementById('received-list');
-  const arrow = document.getElementById('received-arrow');
-  const isOpen = list.style.display !== 'none';
-  list.style.display = isOpen ? 'none' : 'block';
-  arrow.textContent  = isOpen ? '▼' : '▲';
+window.toggleSection = function (which) {
+  const body  = document.getElementById(`${which === 'expenses' ? 'expenses' : 'received'}-body`);
+  const arrow = document.getElementById(`${which === 'expenses' ? 'expenses' : 'received'}-arrow`);
+  const open  = body.style.display !== 'none';
+  body.style.display  = open ? 'none' : 'block';
+  arrow.textContent   = open ? '▼' : '▲';
 };
+
+// keep old toggleReceived alias working
+window.toggleReceived = function () { window.toggleSection('received'); };
 
 // ── Add Income ────────────────────────────────────────────────
 let editingIncomeId = null;

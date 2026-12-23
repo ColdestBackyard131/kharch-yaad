@@ -26,52 +26,58 @@
       </select>
     </div>
 
-    <!-- Date Navigator -->
-    <div class="date-nav">
+    <!-- Date Picker -->
+    <div class="date-picker-bar">
       <button onclick="changeDate(-1)">‹</button>
-      <div class="date-nav-center">
-        <div class="date-nav-day" id="nav-day"></div>
-        <div class="date-nav-full" id="nav-date"></div>
-      </div>
+      <input type="date" id="date-picker" onchange="onDatePicked()" />
       <button onclick="changeDate(1)">›</button>
     </div>
 
     <!-- Daily Total -->
     <div class="daily-total-card">
-      <div class="daily-total-label">Today's Total</div>
+      <div class="daily-total-label">Selected Date Total</div>
       <div class="daily-total-amount" id="daily-total">₹0</div>
       <div class="daily-total-count" id="daily-count">0 expenses</div>
     </div>
 
-    <!-- Add Expense Button -->
+    <!-- Add Buttons -->
     <div class="add-btns-row">
       <button class="add-expense-btn" onclick="openAddExpense()">➕ ADD EXPENSE</button>
-      <button class="add-income-btn" onclick="openAddIncome()">💰 ADD RECEIVED AMOUNT</button>
+      <button class="add-income-btn" onclick="openAddIncome()">💰 ADD RECEIVED</button>
     </div>
 
-    <!-- Expense List -->
-    <div id="expense-list" class="expense-list">
-      <div class="empty-state" id="empty-state">
-        <div class="empty-icon">📋</div>
-        <div class="empty-text">No expenses for this day</div>
-        <div class="empty-sub">Tap + ADD EXPENSE to start</div>
+    <!-- Expenses Collapsible Tab -->
+    <div class="collapsible-section" id="expenses-section">
+      <div class="collapsible-header" onclick="toggleSection('expenses')">
+        <span>📋 Expenses</span>
+        <span id="expenses-summary" class="section-summary"></span>
+        <span id="expenses-arrow">▲</span>
+      </div>
+      <div id="expenses-body" class="collapsible-body">
+        <div id="expense-list" class="expense-list">
+          <div class="empty-state" id="empty-state">
+            <div class="empty-icon">📋</div>
+            <div class="empty-text">No expenses for this day</div>
+            <div class="empty-sub">Tap + ADD EXPENSE to start</div>
+          </div>
+        </div>
+        <div class="day-footer" id="day-footer" style="display:none">
+          <span>Total</span>
+          <span id="day-footer-total">₹0</span>
+        </div>
       </div>
     </div>
 
-    <!-- Day Total Footer -->
-    <div class="day-footer" id="day-footer" style="display:none">
-      <span>Total</span>
-      <span id="day-footer-total">₹0</span>
-    </div>
-
-    <!-- Received Amount Section -->
-    <div id="received-section" style="display:none; margin-top:8px;">
-      <div class="received-toggle" onclick="toggleReceived()">
+    <!-- Received Amount Collapsible Tab -->
+    <div class="collapsible-section" id="received-section" style="display:none; margin-top:10px;">
+      <div class="collapsible-header collapsible-header-green" onclick="toggleSection('received')">
         <span>💰 Received Amount</span>
-        <span id="received-summary"></span>
+        <span id="received-summary" class="section-summary"></span>
         <span id="received-arrow">▲</span>
       </div>
-      <div id="received-list"></div>
+      <div id="received-body" class="collapsible-body">
+        <div id="received-list"></div>
+      </div>
     </div>
 
   </main>

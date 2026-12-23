@@ -297,13 +297,13 @@ window.exportPDF = function () {
     headStyles: { fillColor: [108, 99, 255], textColor: 255, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [243, 240, 255] },
     columnStyles: {
-      0: { cellWidth: 36 },
-      1: { cellWidth: 24 },
-      2: { cellWidth: 34 },
-      3: { cellWidth: 34 },
-      4: { cellWidth: 20 },
-      5: { cellWidth: 12, halign: 'right' },
-      6: { cellWidth: 12, halign: 'right' }
+      0: { cellWidth: 30 },
+      1: { cellWidth: 22 },
+      2: { cellWidth: 28 },
+      3: { cellWidth: 28 },
+      4: { cellWidth: 18 },
+      5: { cellWidth: 23, halign: 'right' },
+      6: { cellWidth: 23, halign: 'right' }
     },
     foot: [['', '', '', '', 'TOTAL', fmt(total), fmt(totalIncome - total)]],
     footStyles: { fillColor: [108, 99, 255], textColor: 255, fontStyle: 'bold' }
