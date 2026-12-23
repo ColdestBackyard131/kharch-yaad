@@ -201,16 +201,15 @@ function renderExpenses(list, incomes = []) {
     document.getElementById('expenses-summary').textContent = `${list.length} · ${currency}${total.toLocaleString('en-IN')}`;
   }
 
-  // Received section
-  const recSection = document.getElementById('received-section');
+  // Received section — always visible
   const recList    = document.getElementById('received-list');
   const recSummary = document.getElementById('received-summary');
   recList.innerHTML = '';
 
   if (incomes.length === 0) {
-    recSection.style.display = 'none';
+    recSummary.textContent = '0 entries';
+    recList.innerHTML = '<div class="empty-state" style="padding:20px"><div class="empty-icon">💰</div><div class="empty-text">No received amounts</div><div class="empty-sub">Tap + ADD RECEIVED to add</div></div>';
   } else {
-    recSection.style.display = 'block';
     const totalIncome = incomes.reduce((s, i) => s + i.amount, 0);
     recSummary.textContent = `${incomes.length} · +${currency}${totalIncome.toLocaleString('en-IN')}`;
     incomes.forEach(inc => recList.appendChild(makeIncomeCard(inc, currency)));
@@ -340,14 +339,13 @@ window.runSearch = async function () {
 };
 
 window.toggleSection = function (which) {
-  const body  = document.getElementById(`${which === 'expenses' ? 'expenses' : 'received'}-body`);
-  const arrow = document.getElementById(`${which === 'expenses' ? 'expenses' : 'received'}-arrow`);
-  const open  = body.style.display !== 'none';
-  body.style.display  = open ? 'none' : 'block';
-  arrow.textContent   = open ? '▼' : '▲';
+  const body  = document.getElementById(`${which}-body`);
+  const arrow = document.getElementById(`${which}-arrow`);
+  const open  = body.style.display === 'block' || body.style.display === '';
+  body.style.display = open ? 'none' : 'block';
+  arrow.textContent  = open ? '▼' : '▲';
 };
 
-// keep old toggleReceived alias working
 window.toggleReceived = function () { window.toggleSection('received'); };
 
 // ── Add Income ────────────────────────────────────────────────
