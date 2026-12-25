@@ -8,29 +8,33 @@ import {
 let currentUser      = null;
 let userProfile      = null;
 let currentAccountId = null;
-let currentDate      = new Date();
 let allExpenses      = [];
 let allIncomes       = [];
 let editingId        = null;
+let editingIncomeId  = null;
 let deletingId       = null;
-let deletingFrom     = 'day';
+let deletingFrom     = 'expense';
 let voucherCounter   = 1;
 
 // ── Category data ─────────────────────────────────────────────
 const CATEGORIES = [
-  { group: '🏠 Household',      items: ['Grocery','Vegetables & Fruits','Milk & Dairy','Household Items','Electricity Bill','Water Bill','Gas / LPG','Internet Bill','Mobile Recharge','Rent','Maintenance'] },
-  { group: '🚗 Transportation',  items: ['Petrol','Diesel','CNG','Vehicle Repair','Vehicle Service','Insurance','Parking / Toll','Public Transport','Taxi / Auto / Cab'] },
-  { group: '🎓 Education',       items: ['School Fees','College Fees','Tuition / Coaching','Books & Stationery','Online Courses'] },
-  { group: '💰 Financial',       items: ['Loan Repayment','EMI','Credit Card Payment','Investment','Insurance Premium'] },
-  { group: '🏥 Health',          items: ['Medicine','Doctor / Consultation','Hospital','Dental','Health Insurance'] },
-  { group: '🍔 Food',            items: ['Restaurant','Food Delivery','Snacks & Tea'] },
-  { group: '🛍️ Shopping',        items: ['Clothing','Electronics','Online Shopping','Personal Items'] },
-  { group: '👨👩👧 Family',      items: ['Children','Parents','Gifts','Festival / Function'] },
-  { group: '📦 Other',           items: ['Subscription','Donation / Charity','Miscellaneous'] },
+  { group: '🏠 Household',     items: ['Grocery','Vegetables & Fruits','Milk & Dairy','Household Items','Electricity Bill','Water Bill','Gas / LPG','Internet Bill','Mobile Recharge','Rent','Maintenance'] },
+  { group: '🚗 Transportation', items: ['Petrol','Diesel','CNG','Vehicle Repair','Vehicle Service','Insurance','Parking / Toll','Public Transport','Taxi / Auto / Cab'] },
+  { group: '🎓 Education',      items: ['School Fees','College Fees','Tuition / Coaching','Books & Stationery','Online Courses'] },
+  { group: '💰 Financial',      items: ['Loan Repayment','EMI','Credit Card Payment','Investment','Insurance Premium'] },
+  { group: '🏥 Health',         items: ['Medicine','Doctor / Consultation','Hospital','Dental','Health Insurance'] },
+  { group: '🍔 Food',           items: ['Restaurant','Food Delivery','Snacks & Tea'] },
+  { group: '🛍️ Shopping',       items: ['Clothing','Electronics','Online Shopping','Personal Items'] },
+  { group: '👨‍👩‍👧 Family',        items: ['Children','Parents','Gifts','Festival / Function'] },
+  { group: '📦 Other',          items: ['Subscription','Donation / Charity','Miscellaneous'] },
 ];
 const ALL_CATS = CATEGORIES.flatMap(g => g.items);
 
-// ── Category picker ───────────────────────────────────────────
+// ── Local date helper (avoids UTC off-by-one for IST users) ──
+function localDateStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
 function renderCatDropdown(filter) {
   const dd = document.getElementById('cat-dropdown');
   dd.innerHTML = '';
@@ -54,7 +58,6 @@ function renderCatDropdown(filter) {
   }
   dd.classList.remove('hidden');
 }
-
 function addCatItem(dd, label, value, isCustom) {
   const item = document.createElement('div');
   item.className = 'cat-item' + (isCustom ? ' cat-custom' : '');
@@ -62,7 +65,6 @@ function addCatItem(dd, label, value, isCustom) {
   item.onclick = () => catSelect(value);
   dd.appendChild(item);
 }
-
 window.catSearch = function () {
   const val = document.getElementById('cat-search').value;
   document.getElementById('cat-clear').style.display = val ? 'flex' : 'none';
@@ -70,7 +72,6 @@ window.catSearch = function () {
   renderCatDropdown(val);
 };
 window.catOpen = function () { renderCatDropdown(document.getElementById('cat-search').value); };
-
 function catSelect(value) {
   document.getElementById('cat-search').value = value;
   document.getElementById('exp-category').value = value;
@@ -95,8 +96,7 @@ onAuthStateChanged(auth, async (user) => {
   const snap = await getDoc(doc(db, 'users', user.uid));
   userProfile = snap.exists() ? snap.data() : {};
   await loadAccounts();
-  setDateDisplay();
-  loadExpenses();
+  loadAllEntries();
 });
 
 // ── Accounts ──────────────────────────────────────────────────
@@ -105,6 +105,17 @@ async function loadAccounts() {
     collection(db, 'expenseAccounts'), where('uid', '==', currentUser.uid)));
   const sel = document.getElementById('account-select');
   sel.innerHTML = '';
+  if (snap.empty) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'No accounts — go to Dashboard to create one';
+    sel.appendChild(opt);
+    currentAccountId = '';
+    document.getElementById('page-account-name').textContent = 'No Accounts';
+    document.getElementById('unified-list').innerHTML =
+      '<div class="empty-state"><div class="empty-icon">📁</div><div class="empty-text">No expense accounts found</div><div class="empty-sub"><a href="dashboard.html">Go to Dashboard</a> to create one</div></div>';
+    return;
+  }
   const last = sessionStorage.getItem('ky_account');
   snap.forEach(d => {
     const opt = document.createElement('option');
@@ -125,229 +136,196 @@ window.switchAccount = function () {
   document.getElementById('page-account-name').textContent =
     document.getElementById('account-select').options[
       document.getElementById('account-select').selectedIndex]?.text || 'Expenses';
-  loadExpenses();
+  loadAllEntries();
 };
 
-// ── Date navigator ────────────────────────────────────────────
-function setDateDisplay() {
-  document.getElementById('date-picker').value = currentDate.toISOString().split('T')[0];
-}
-window.onDatePicked = function () {
-  const val = document.getElementById('date-picker').value;
-  if (val) { currentDate = new Date(val + 'T00:00:00'); loadExpenses(); }
-};
-window.changeDate = function (dir) {
-  currentDate.setDate(currentDate.getDate() + dir);
-  setDateDisplay();
-  loadExpenses();
-};
-
-// ── Load day expenses ─────────────────────────────────────────
-async function loadExpenses() {
+// ── Load ALL entries for this account ─────────────────────────
+async function loadAllEntries() {
   if (!currentAccountId) return;
-  const dateStr = currentDate.toISOString().split('T')[0];
+  document.getElementById('unified-list').innerHTML =
+    '<div class="loading-text" style="padding:20px;text-align:center">⏳ Loading...</div>';
   try {
     const [expSnap, incSnap] = await Promise.all([
-      getDocs(query(
-        collection(db, 'expenses'),
+      getDocs(query(collection(db, 'expenses'),
         where('uid',       '==', currentUser.uid),
-        where('accountId', '==', currentAccountId),
-        where('date',      '==', dateStr))),
-      getDocs(query(
-        collection(db, 'incomes'),
+        where('accountId', '==', currentAccountId))),
+      getDocs(query(collection(db, 'incomes'),
         where('uid',       '==', currentUser.uid),
-        where('accountId', '==', currentAccountId),
-        where('date',      '==', dateStr)))
+        where('accountId', '==', currentAccountId)))
     ]);
     allExpenses = [];
     allIncomes  = [];
-    expSnap.forEach(d => allExpenses.push({ id: d.id, ...d.data() }));
-    incSnap.forEach(d => allIncomes.push({ id: d.id, ...d.data() }));
-    allExpenses.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
-    allIncomes.sort((a, b)  => (a.createdAt || '').localeCompare(b.createdAt || ''));
+    expSnap.forEach(d => allExpenses.push({ id: d.id, ...d.data(), _type: 'expense' }));
+    incSnap.forEach(d => allIncomes.push({ id: d.id, ...d.data(), _type: 'income' }));
+
+    // compute next voucher counter
     voucherCounter = 1;
     allExpenses.forEach(e => {
       const match = e.voucher && e.voucher.match(/-0*(\d+)$/);
       if (match) voucherCounter = Math.max(voucherCounter, parseInt(match[1]) + 1);
     });
-    renderExpenses(allExpenses, allIncomes);
-    document.getElementById('exp-date').value = dateStr;
+
+    applyFilters();
   } catch (err) {
-    console.error('loadExpenses error:', err);
+    console.error('loadAllEntries error:', err);
   }
 }
 
-function renderExpenses(list, incomes = []) {
-  const currency  = userProfile.currency || '₹';
-  const container = document.getElementById('expense-list');
-  const empty     = document.getElementById('empty-state');
-  const footer    = document.getElementById('day-footer');
-  container.innerHTML = '';
+// ── Filter + Render ───────────────────────────────────────────
+window.applyFilters = function () {
+  const keyword = (document.getElementById('f-keyword')?.value || '').trim().toLowerCase();
+  const from    = document.getElementById('f-from')?.value || '';
+  const to      = document.getElementById('f-to')?.value || '';
+  const type    = document.getElementById('f-type')?.value || '';
+  const pay     = document.getElementById('f-payment')?.value || '';
 
-  if (list.length === 0) {
-    empty.style.display  = 'block';
-    footer.style.display = 'none';
-    document.getElementById('daily-total').textContent = `${currency}0`;
-    document.getElementById('daily-count').textContent = '0 expenses';
-    document.getElementById('expenses-summary').textContent = '0 entries';
-  } else {
-    empty.style.display  = 'none';
-    footer.style.display = 'flex';
-    let total = 0;
-    list.forEach(e => { total += e.amount; container.appendChild(makeExpenseCard(e, currency, false)); });
-    document.getElementById('daily-total').textContent      = `${currency}${total.toLocaleString('en-IN')}`;
-    document.getElementById('daily-count').textContent      = `${list.length} expense${list.length !== 1 ? 's' : ''}`;
-    document.getElementById('day-footer-total').textContent = `${currency}${total.toLocaleString('en-IN')}`;
-    document.getElementById('expenses-summary').textContent = `${list.length} · ${currency}${total.toLocaleString('en-IN')}`;
+  const merged = [
+    ...allExpenses.filter(e => {
+      if (type === 'income') return false;
+      if (from && e.date < from) return false;
+      if (to   && e.date > to)   return false;
+      if (pay  && e.payment !== pay) return false;
+      if (keyword && !e.category.toLowerCase().includes(keyword)
+                  && !(e.description || '').toLowerCase().includes(keyword)) return false;
+      return true;
+    }),
+    ...allIncomes.filter(i => {
+      if (type === 'expense') return false;
+      if (from && i.date < from) return false;
+      if (to   && i.date > to)   return false;
+      if (pay  && i.payment !== pay) return false;
+      if (keyword && !(i.receivedFrom || '').toLowerCase().includes(keyword)
+                  && !(i.note || '').toLowerCase().includes(keyword)) return false;
+      return true;
+    })
+  ];
+
+  // Sort newest first: by date desc, then createdAt desc
+  merged.sort((a, b) => {
+    const dateDiff = b.date.localeCompare(a.date);
+    if (dateDiff !== 0) return dateDiff;
+    return (b.createdAt || '').localeCompare(a.createdAt || '');
+  });
+
+  renderUnifiedList(merged);
+};
+
+window.clearFilters = function () {
+  document.getElementById('f-keyword').value  = '';
+  document.getElementById('f-from').value     = '';
+  document.getElementById('f-to').value       = '';
+  document.getElementById('f-type').value     = '';
+  document.getElementById('f-payment').value  = '';
+  applyFilters();
+};
+
+function renderUnifiedList(merged) {
+  const currency = userProfile.currency || '₹';
+  const list     = document.getElementById('unified-list');
+  list.innerHTML = '';
+
+  // Summary bar
+  const expTotal = merged.filter(r => r._type === 'expense').reduce((s, e) => s + e.amount, 0);
+  const incTotal = merged.filter(r => r._type === 'income').reduce((s, i) => s + i.amount, 0);
+  document.getElementById('u-count').textContent         = `${merged.length} entr${merged.length !== 1 ? 'ies' : 'y'}`;
+  document.getElementById('u-expense-total').textContent = `Exp: ${currency}${expTotal.toLocaleString('en-IN')}`;
+  document.getElementById('u-income-total').textContent  = `Rcv: +${currency}${incTotal.toLocaleString('en-IN')}`;
+
+  if (merged.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">No entries found</div><div class="empty-sub">Tap ➕ to add an expense or 💰 to add received amount</div></div>';
+    return;
   }
 
-  // Received section — always visible
-  const recList    = document.getElementById('received-list');
-  const recSummary = document.getElementById('received-summary');
-  recList.innerHTML = '';
+  // Group by date
+  const groups = {};
+  merged.forEach(row => {
+    if (!groups[row.date]) groups[row.date] = [];
+    groups[row.date].push(row);
+  });
 
-  if (incomes.length === 0) {
-    recSummary.textContent = '0 entries';
-    recList.innerHTML = '<div class="empty-state" style="padding:20px"><div class="empty-icon">💰</div><div class="empty-text">No received amounts</div><div class="empty-sub">Tap + ADD RECEIVED to add</div></div>';
-  } else {
-    const totalIncome = incomes.reduce((s, i) => s + i.amount, 0);
-    recSummary.textContent = `${incomes.length} · +${currency}${totalIncome.toLocaleString('en-IN')}`;
-    incomes.forEach(inc => recList.appendChild(makeIncomeCard(inc, currency)));
-  }
+  Object.keys(groups).sort((a, b) => b.localeCompare(a)).forEach(date => {
+    // Date header
+    const header = document.createElement('div');
+    header.className = 'list-date-header';
+    const dayTotal = groups[date]
+      .filter(r => r._type === 'expense').reduce((s, e) => s + e.amount, 0);
+    const dayIncome = groups[date]
+      .filter(r => r._type === 'income').reduce((s, i) => s + i.amount, 0);
+    const dateEl = document.createElement('span');
+    dateEl.textContent = formatDate(date);
+    const totEl = document.createElement('span');
+    totEl.className = 'list-date-total';
+    totEl.textContent = dayIncome > 0
+      ? `−${currency}${dayTotal.toLocaleString('en-IN')}  +${currency}${dayIncome.toLocaleString('en-IN')}`
+      : `−${currency}${dayTotal.toLocaleString('en-IN')}`;
+    header.append(dateEl, totEl);
+    list.appendChild(header);
+
+    groups[date].forEach(row => {
+      list.appendChild(row._type === 'income'
+        ? makeIncomeCard(row, currency)
+        : makeExpenseCard(row, currency));
+    });
+  });
+}
+
+// ── Cards ─────────────────────────────────────────────────────
+function makeExpenseCard(e, currency) {
+  const card = document.createElement('div');
+  card.className = 'expense-card';
+
+  const left = document.createElement('div');
+  left.className = 'expense-card-left';
+  const voucher = document.createElement('div'); voucher.className = 'expense-voucher'; voucher.textContent = e.voucher;
+  const cat  = document.createElement('div'); cat.className  = 'expense-cat';     cat.textContent  = e.category;
+  const desc = document.createElement('div'); desc.className = 'expense-desc';    desc.textContent = e.description || '—';
+  const pay  = document.createElement('div'); pay.className  = 'expense-payment'; pay.textContent  = `${paymentIcon(e.payment)} ${e.payment}`;
+  left.append(voucher, cat, desc, pay);
+
+  const right = document.createElement('div');
+  right.className = 'expense-card-right';
+  const amt     = document.createElement('div'); amt.className = 'expense-amount'; amt.textContent = `${currency}${e.amount.toLocaleString('en-IN')}`;
+  const actions = document.createElement('div'); actions.className = 'expense-actions';
+  const editBtn = document.createElement('button'); editBtn.className = 'edit-btn'; editBtn.textContent = '✏️'; editBtn.onclick = () => openEditExpense(e.id);
+  const delBtn  = document.createElement('button'); delBtn.className  = 'del-btn';  delBtn.textContent  = '🗑️'; delBtn.onclick  = () => openDeleteExpense(e.id);
+  actions.append(editBtn, delBtn);
+  right.append(amt, actions);
+
+  card.append(left, right);
+  return card;
 }
 
 function makeIncomeCard(inc, currency) {
   const card = document.createElement('div');
   card.className = 'income-card';
-  card.innerHTML = `
-    <div class="expense-card-left">
-      <div class="income-badge">💰 RECEIVED</div>
-      <div class="expense-cat">From: ${inc.receivedFrom}</div>
-      <div class="expense-desc">${inc.note || '—'}</div>
-      <div class="expense-payment">${paymentIcon(inc.payment)} ${inc.payment}</div>
-    </div>
-    <div class="expense-card-right">
-      <div class="income-amount">+${currency}${inc.amount.toLocaleString('en-IN')}</div>
-      <div class="expense-actions">
-        <button class="edit-btn" onclick="openEditIncome('${inc.id}')">✏️</button>
-        <button class="del-btn"  onclick="deleteIncome('${inc.id}')">🗑️</button>
-      </div>
-    </div>`;
+
+  const left = document.createElement('div');
+  left.className = 'expense-card-left';
+  const badge = document.createElement('div'); badge.className = 'income-badge'; badge.textContent = '💰 RECEIVED';
+  const cat  = document.createElement('div'); cat.className  = 'expense-cat';     cat.textContent  = `From: ${inc.receivedFrom}`;
+  const desc = document.createElement('div'); desc.className = 'expense-desc';    desc.textContent = inc.note || '—';
+  const pay  = document.createElement('div'); pay.className  = 'expense-payment'; pay.textContent  = `${paymentIcon(inc.payment)} ${inc.payment}`;
+  left.append(badge, cat, desc, pay);
+
+  const right = document.createElement('div');
+  right.className = 'expense-card-right';
+  const amt     = document.createElement('div'); amt.className = 'income-amount'; amt.textContent = `+${currency}${inc.amount.toLocaleString('en-IN')}`;
+  const actions = document.createElement('div'); actions.className = 'expense-actions';
+  const editBtn = document.createElement('button'); editBtn.className = 'edit-btn'; editBtn.textContent = '✏️'; editBtn.onclick = () => openEditIncome(inc.id);
+  const delBtn  = document.createElement('button'); delBtn.className  = 'del-btn';  delBtn.textContent  = '🗑️'; delBtn.onclick  = () => deleteIncome(inc.id);
+  actions.append(editBtn, delBtn);
+  right.append(amt, actions);
+
+  card.append(left, right);
   return card;
 }
 
-function makeExpenseCard(e, currency, showDate) {
-  const card = document.createElement('div');
-  card.className = 'expense-card';
-  card.innerHTML = `
-    <div class="expense-card-left">
-      ${showDate ? `<div class="expense-date-badge">${formatDate(e.date)}</div>` : ''}
-      <div class="expense-voucher">${e.voucher}</div>
-      <div class="expense-cat">${e.category}</div>
-      <div class="expense-desc">${e.description || '—'}</div>
-      <div class="expense-payment">${paymentIcon(e.payment)} ${e.payment}</div>
-    </div>
-    <div class="expense-card-right">
-      <div class="expense-amount">${currency}${e.amount.toLocaleString('en-IN')}</div>
-      <div class="expense-actions">
-        <button class="edit-btn" onclick="openEditExpense('${e.id}')">✏️</button>
-        <button class="del-btn"  onclick="openDeleteExpense('${e.id}','${showDate ? 'search' : 'day'}')">🗑️</button>
-      </div>
-    </div>`;
-  return card;
-}
-
-function formatDate(d) {
-  if (!d) return '';
-  const [y, m, day] = d.split('-');
-  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  return `${day} ${months[parseInt(m)-1]} ${y}`;
-}
-
-// ── Search old expenses ───────────────────────────────────────
-let searchResults = [];
-
-window.openSearch = function () {
-  document.getElementById('search-results').classList.add('hidden');
-  document.getElementById('search-results-list').innerHTML = '';
-  document.getElementById('search-modal').classList.remove('hidden');
-};
-
-window.runSearch = async function () {
-  const keyword = document.getElementById('s-keyword').value.trim().toLowerCase();
-  const cat     = document.getElementById('s-category').value;
-  const from    = document.getElementById('s-from').value;
-  const to      = document.getElementById('s-to').value;
-  const minAmt  = parseFloat(document.getElementById('s-min').value) || 0;
-  const maxAmt  = parseFloat(document.getElementById('s-max').value) || Infinity;
-  const pay     = document.getElementById('s-payment').value;
-
-  const btn = document.querySelector('#search-modal .btn-primary');
-  btn.textContent = '⏳ Searching...';
-  btn.disabled = true;
-
-  try {
-    const q = query(
-      collection(db, 'expenses'),
-      where('uid',       '==', currentUser.uid),
-      where('accountId', '==', currentAccountId)
-    );
-    const snap = await getDocs(q);
-    const currency = userProfile.currency || '₹';
-    searchResults = [];
-
-    snap.forEach(d => {
-      const e = { id: d.id, ...d.data() };
-      if (cat     && e.category !== cat)                          return;
-      if (from    && e.date < from)                               return;
-      if (to      && e.date > to)                                 return;
-      if (e.amount < minAmt || e.amount > maxAmt)                 return;
-      if (pay     && e.payment !== pay)                           return;
-      if (keyword && !e.category.toLowerCase().includes(keyword)
-                  && !(e.description||'').toLowerCase().includes(keyword)) return;
-      searchResults.push(e);
-    });
-    searchResults.sort((a, b) => b.date.localeCompare(a.date));
-
-    btn.textContent = '🔍 Search';
-    btn.disabled = false;
-
-    const total   = searchResults.reduce((s, e) => s + e.amount, 0);
-    document.getElementById('search-results-count').textContent = `${searchResults.length} result${searchResults.length !== 1 ? 's' : ''}`;
-    document.getElementById('search-results-total').textContent = `Total: ${currency}${total.toLocaleString('en-IN')}`;
-    const listEl = document.getElementById('search-results-list');
-    listEl.innerHTML = '';
-    if (searchResults.length === 0) {
-      listEl.innerHTML = '<div class="empty-state" style="padding:20px"><div class="empty-icon">🔍</div><div class="empty-text">No expenses found</div></div>';
-    } else {
-      searchResults.forEach(e => listEl.appendChild(makeExpenseCard(e, currency, true)));
-    }
-    document.getElementById('search-results').classList.remove('hidden');
-  } catch (err) {
-    console.error('search error:', err);
-    btn.textContent = '🔍 Search';
-    btn.disabled = false;
-  }
-};
-
-window.toggleSection = function (which) {
-  const body  = document.getElementById(`${which}-body`);
-  const arrow = document.getElementById(`${which}-arrow`);
-  const open  = body.style.display === 'block' || body.style.display === '';
-  body.style.display = open ? 'none' : 'block';
-  arrow.textContent  = open ? '▼' : '▲';
-};
-
-window.toggleReceived = function () { window.toggleSection('received'); };
-
-// ── Add Income ────────────────────────────────────────────────
-let editingIncomeId = null;
-
+// ── Add / Edit Income ─────────────────────────────────────────
 window.openAddIncome = function () {
   editingIncomeId = null;
   document.getElementById('income-modal-title').textContent = '💰 Add Received Amount';
   document.getElementById('save-income-text').textContent   = 'SAVE RECEIVED AMOUNT';
-  document.getElementById('inc-date').value   = currentDate.toISOString().split('T')[0];
+  document.getElementById('inc-date').value   = localDateStr();
   document.getElementById('inc-amount').value = '';
   document.getElementById('inc-from').value   = '';
   document.getElementById('inc-note').value   = '';
@@ -379,7 +357,6 @@ window.saveIncome = async function () {
   const payment      = document.querySelector('input[name="inc-payment"]:checked')?.value || 'Cash';
   const note         = document.getElementById('inc-note').value.trim();
   const errEl        = document.getElementById('inc-error');
-
   if (!date || !amountVal || !receivedFrom) {
     errEl.textContent = 'Date, amount and received from are required.';
     errEl.classList.remove('hidden'); return;
@@ -389,12 +366,10 @@ window.saveIncome = async function () {
     errEl.textContent = 'Enter a valid amount.';
     errEl.classList.remove('hidden'); return;
   }
-
   errEl.classList.add('hidden');
   const btn = document.getElementById('save-income-btn');
   btn.disabled = true;
   document.getElementById('save-income-text').textContent = 'Saving...';
-
   try {
     if (editingIncomeId) {
       await updateDoc(doc(db, 'incomes', editingIncomeId), { date, amount, receivedFrom, payment, note });
@@ -402,11 +377,11 @@ window.saveIncome = async function () {
       await addDoc(collection(db, 'incomes'), {
         uid: currentUser.uid, accountId: currentAccountId,
         date, amount, receivedFrom, payment, note,
-        createdAt: new Date().toISOString()
+        createdAt: localDateStr() + 'T' + new Date().toTimeString().slice(0,8)
       });
     }
     closeModal('income-modal');
-    loadExpenses();
+    loadAllEntries();
   } catch (err) {
     errEl.textContent = 'Failed to save. Check your internet.';
     errEl.classList.remove('hidden');
@@ -415,32 +390,32 @@ window.saveIncome = async function () {
   document.getElementById('save-income-text').textContent = editingIncomeId ? 'UPDATE RECEIVED AMOUNT' : 'SAVE RECEIVED AMOUNT';
 };
 
-window.deleteIncome = async function (id) {
-  if (!confirm('Delete this income entry?')) return;
-  await deleteDoc(doc(db, 'incomes', id));
-  loadExpenses();
+window.deleteIncome = function (id) {
+  deletingId   = id;
+  deletingFrom = 'income';
+  document.getElementById('delete-modal-title').textContent = 'Delete Received Amount?';
+  document.getElementById('delete-modal-msg').textContent   = 'Are you sure you want to delete this received amount? This cannot be undone.';
+  document.getElementById('delete-modal').classList.remove('hidden');
 };
 
-// ── Add expense ───────────────────────────────────────────────
+// ── Add / Edit Expense ────────────────────────────────────────
 window.openAddExpense = function () {
   editingId = null;
   document.getElementById('expense-modal-title').textContent = 'Add Expense';
   document.getElementById('save-btn-text').textContent       = 'SAVE EXPENSE';
   document.getElementById('exp-amount').value      = '';
   document.getElementById('exp-description').value = '';
-  document.getElementById('exp-date').value        = currentDate.toISOString().split('T')[0];
+  document.getElementById('exp-date').value        = localDateStr();
   document.querySelector('input[name="payment"][value="Cash"]').checked = true;
   document.getElementById('exp-error').classList.add('hidden');
   catClear();
-  const dateStr = currentDate.toISOString().split('T')[0].replace(/-/g, '');
+  const dateStr = localDateStr().replace(/-/g, '');
   document.getElementById('voucher-number').textContent = `EXP-${dateStr}-${String(voucherCounter).padStart(4,'0')}`;
   document.getElementById('expense-modal').classList.remove('hidden');
 };
 
-// ── Edit expense ──────────────────────────────────────────────
 window.openEditExpense = function (id) {
-  // look in allExpenses first, then searchResults
-  const e = allExpenses.find(x => x.id === id) || searchResults.find(x => x.id === id);
+  const e = allExpenses.find(x => x.id === id);
   if (!e) return;
   editingId = id;
   document.getElementById('expense-modal-title').textContent = 'Edit Expense';
@@ -459,7 +434,6 @@ window.openEditExpense = function (id) {
   document.getElementById('expense-modal').classList.remove('hidden');
 };
 
-// ── Save expense ──────────────────────────────────────────────
 window.saveExpense = async function () {
   const date        = document.getElementById('exp-date').value;
   const amountVal   = document.getElementById('exp-amount').value;
@@ -468,7 +442,6 @@ window.saveExpense = async function () {
   const payment     = document.querySelector('input[name="payment"]:checked')?.value || 'Cash';
   const description = document.getElementById('exp-description').value.trim();
   const errEl       = document.getElementById('exp-error');
-
   if (!date || !amountVal || !category) {
     errEl.textContent = 'Date, amount and category are required.';
     errEl.classList.remove('hidden'); return;
@@ -478,12 +451,10 @@ window.saveExpense = async function () {
     errEl.textContent = 'Enter a valid amount.';
     errEl.classList.remove('hidden'); return;
   }
-
   errEl.classList.add('hidden');
   const btn = document.getElementById('save-expense-btn');
   btn.disabled = true;
   document.getElementById('save-btn-text').textContent = 'Saving...';
-
   try {
     if (editingId) {
       await updateDoc(doc(db, 'expenses', editingId), { date, amount, category, payment, description });
@@ -492,12 +463,12 @@ window.saveExpense = async function () {
       await addDoc(collection(db, 'expenses'), {
         uid: currentUser.uid, accountId: currentAccountId,
         voucher, date, amount, category, payment, description,
-        createdAt: new Date().toISOString()
+        createdAt: localDateStr() + 'T' + new Date().toTimeString().slice(0,8)
       });
       voucherCounter++;
     }
     closeModal('expense-modal');
-    if (date === currentDate.toISOString().split('T')[0]) loadExpenses();
+    loadAllEntries();
   } catch (err) {
     errEl.textContent = 'Failed to save. Check your internet.';
     errEl.classList.remove('hidden');
@@ -507,25 +478,36 @@ window.saveExpense = async function () {
 };
 
 // ── Delete ────────────────────────────────────────────────────
-window.openDeleteExpense = function (id, from = 'day') {
+window.openDeleteExpense = function (id) {
   deletingId   = id;
-  deletingFrom = from;
+  deletingFrom = 'expense';
+  document.getElementById('delete-modal-title').textContent = 'Delete Expense?';
+  document.getElementById('delete-modal-msg').textContent   = 'Are you sure you want to delete this expense? This cannot be undone.';
   document.getElementById('delete-modal').classList.remove('hidden');
 };
 
 window.confirmDelete = async function () {
   if (!deletingId) return;
-  await deleteDoc(doc(db, 'expenses', deletingId));
+  const id   = deletingId;
+  const from = deletingFrom;
+  deletingId   = null;
+  deletingFrom = 'expense';
   closeModal('delete-modal');
-  deletingId = null;
-  if (deletingFrom === 'search') {
-    runSearch(); // refresh search results
+  if (from === 'income') {
+    await deleteDoc(doc(db, 'incomes', id));
   } else {
-    loadExpenses();
+    await deleteDoc(doc(db, 'expenses', id));
   }
+  loadAllEntries();
 };
 
 // ── Helpers ───────────────────────────────────────────────────
+function formatDate(d) {
+  if (!d) return '';
+  const [y, m, day] = d.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${day} ${months[parseInt(m)-1]} ${y}`;
+}
 function paymentIcon(p) {
   return { Cash:'💵', UPI:'📱', 'Debit Card':'💳', 'Credit Card':'💳', 'Bank Transfer':'🏦' }[p] || '💰';
 }

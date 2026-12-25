@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kharch Yaad — Expenses</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/icons/icon-192.png" />
   <link rel="stylesheet" href="css/app.css" />
 </head>
 <body class="app-body">
@@ -14,7 +15,7 @@
   <header class="topbar">
     <a href="dashboard.html" class="topbar-back">← Back</a>
     <span class="topbar-title" id="page-account-name">Expenses</span>
-    <button class="topbar-filter" onclick="openSearch()">🔍</button>
+    <span></span>
   </header>
 
   <main class="main-content">
@@ -26,18 +27,32 @@
       </select>
     </div>
 
-    <!-- Date Picker -->
-    <div class="date-picker-bar">
-      <button onclick="changeDate(-1)">‹</button>
-      <input type="date" id="date-picker" onchange="onDatePicked()" />
-      <button onclick="changeDate(1)">›</button>
-    </div>
-
-    <!-- Daily Total -->
-    <div class="daily-total-card">
-      <div class="daily-total-label">Selected Date Total</div>
-      <div class="daily-total-amount" id="daily-total">₹0</div>
-      <div class="daily-total-count" id="daily-count">0 expenses</div>
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <div class="filter-search-row">
+        <input type="text" id="f-keyword" placeholder="🔍 Search keyword..." onkeydown="if(event.key==='Enter')applyFilters()" />
+        <button class="filter-search-btn" onclick="applyFilters()">🔍 Search</button>
+      </div>
+      <div class="filter-row">
+        <input type="date" id="f-from"     onchange="applyFilters()" placeholder="From" />
+        <input type="date" id="f-to"       onchange="applyFilters()" placeholder="To" />
+      </div>
+      <div class="filter-row">
+        <select id="f-type" onchange="applyFilters()">
+          <option value="">All Types</option>
+          <option value="expense">📋 Expenses</option>
+          <option value="income">💰 Received</option>
+        </select>
+        <select id="f-payment" onchange="applyFilters()">
+          <option value="">All Payments</option>
+          <option value="Cash">💵 Cash</option>
+          <option value="UPI">📱 UPI</option>
+          <option value="Debit Card">💳 Debit</option>
+          <option value="Credit Card">💳 Credit</option>
+          <option value="Bank Transfer">🏦 Bank</option>
+        </select>
+      </div>
+      <button class="filter-clear-btn" onclick="clearFilters()">✕ Clear Filters</button>
     </div>
 
     <!-- Add Buttons -->
@@ -46,39 +61,15 @@
       <button class="add-income-btn" onclick="openAddIncome()">💰 ADD RECEIVED</button>
     </div>
 
-    <!-- Expenses Collapsible Tab -->
-    <div class="collapsible-section" id="expenses-section">
-      <div class="collapsible-header" onclick="toggleSection('expenses')">
-        <span>📋 Expenses</span>
-        <span id="expenses-summary" class="section-summary"></span>
-        <span id="expenses-arrow">▲</span>
-      </div>
-      <div id="expenses-body" class="collapsible-body">
-        <div id="expense-list" class="expense-list">
-          <div class="empty-state" id="empty-state">
-            <div class="empty-icon">📋</div>
-            <div class="empty-text">No expenses for this day</div>
-            <div class="empty-sub">Tap + ADD EXPENSE to start</div>
-          </div>
-        </div>
-        <div class="day-footer" id="day-footer" style="display:none">
-          <span>Total</span>
-          <span id="day-footer-total">₹0</span>
-        </div>
-      </div>
+    <!-- Summary Bar -->
+    <div class="unified-summary-bar">
+      <span id="u-count">0 entries</span>
+      <span id="u-expense-total" class="u-exp">Exp: ₹0</span>
+      <span id="u-income-total"  class="u-inc">Rcv: +₹0</span>
     </div>
 
-    <!-- Received Amount Collapsible Tab -->
-    <div class="collapsible-section" id="received-section" style="margin-top:10px;">
-      <div class="collapsible-header collapsible-header-green" onclick="toggleSection('received')">
-        <span>💰 Received Amount</span>
-        <span id="received-summary" class="section-summary"></span>
-        <span id="received-arrow">▲</span>
-      </div>
-      <div id="received-body" class="collapsible-body">
-        <div id="received-list"></div>
-      </div>
-    </div>
+    <!-- Unified List -->
+    <div id="unified-list" class="unified-list"></div>
 
   </main>
 
@@ -93,137 +84,29 @@
     <a href="reports.html" class="bottom-nav-item">
       <span class="nav-icon">📊</span><span class="nav-label">Reports</span>
     </a>
-    <a href="dashboard.html" class="bottom-nav-item">
+    <a href="dashboard.html" class="bottom-nav-item" onclick="sessionStorage.setItem('ky_open_profile','1')">
       <span class="nav-icon">⚙️</span><span class="nav-label">More</span>
     </a>
   </nav>
-
-  <!-- ── SEARCH OLD EXPENSES MODAL ── -->
-  <div id="search-modal" class="modal hidden">
-    <div class="modal-box modal-large">
-      <h3>🔍 Search Expenses</h3>
-
-      <div class="form-group">
-        <label>Keyword (description)</label>
-        <input type="text" id="s-keyword" placeholder="e.g. milk, rent..." />
-      </div>
-
-      <div class="form-group">
-        <label>Category</label>
-        <select id="s-category">
-          <option value="">All Categories</option>
-          <optgroup label="🏠 Household">
-            <option>Grocery</option><option>Vegetables &amp; Fruits</option><option>Milk &amp; Dairy</option>
-            <option>Household Items</option><option>Electricity Bill</option><option>Water Bill</option>
-            <option>Gas / LPG</option><option>Internet Bill</option><option>Mobile Recharge</option>
-            <option>Rent</option><option>Maintenance</option>
-          </optgroup>
-          <optgroup label="🚗 Transportation">
-            <option>Petrol</option><option>Diesel</option><option>CNG</option>
-            <option>Vehicle Repair</option><option>Vehicle Service</option><option>Insurance</option>
-            <option>Parking / Toll</option><option>Public Transport</option><option>Taxi / Auto / Cab</option>
-          </optgroup>
-          <optgroup label="🎓 Education">
-            <option>School Fees</option><option>College Fees</option><option>Tuition / Coaching</option>
-            <option>Books &amp; Stationery</option><option>Online Courses</option>
-          </optgroup>
-          <optgroup label="💰 Financial">
-            <option>Loan Repayment</option><option>EMI</option><option>Credit Card Payment</option>
-            <option>Investment</option><option>Insurance Premium</option>
-          </optgroup>
-          <optgroup label="🏥 Health">
-            <option>Medicine</option><option>Doctor / Consultation</option><option>Hospital</option>
-            <option>Dental</option><option>Health Insurance</option>
-          </optgroup>
-          <optgroup label="🍔 Food">
-            <option>Restaurant</option><option>Food Delivery</option><option>Snacks &amp; Tea</option>
-          </optgroup>
-          <optgroup label="🛍️ Shopping">
-            <option>Clothing</option><option>Electronics</option><option>Online Shopping</option>
-            <option>Personal Items</option>
-          </optgroup>
-          <optgroup label="👨👩👧 Family">
-            <option>Children</option><option>Parents</option><option>Gifts</option>
-            <option>Festival / Function</option>
-          </optgroup>
-          <optgroup label="📦 Other">
-            <option>Subscription</option><option>Donation / Charity</option><option>Miscellaneous</option>
-          </optgroup>
-        </select>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label>From Date</label>
-          <input type="date" id="s-from" />
-        </div>
-        <div class="form-group">
-          <label>To Date</label>
-          <input type="date" id="s-to" />
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label>Min Amount (₹)</label>
-          <input type="number" id="s-min" placeholder="0" min="0" />
-        </div>
-        <div class="form-group">
-          <label>Max Amount (₹)</label>
-          <input type="number" id="s-max" placeholder="Any" min="0" />
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>Payment Method</label>
-        <select id="s-payment">
-          <option value="">All</option>
-          <option value="Cash">💵 Cash</option>
-          <option value="UPI">📱 UPI</option>
-          <option value="Debit Card">💳 Debit Card</option>
-          <option value="Credit Card">💳 Credit Card</option>
-          <option value="Bank Transfer">🏦 Bank Transfer</option>
-        </select>
-      </div>
-
-      <div class="modal-actions">
-        <button class="btn btn-outline" onclick="closeModal('search-modal')">Cancel</button>
-        <button class="btn btn-primary" onclick="runSearch()">🔍 Search</button>
-      </div>
-
-      <!-- Search Results -->
-      <div id="search-results" class="search-results hidden">
-        <div class="search-results-header">
-          <span id="search-results-count"></span>
-          <span id="search-results-total"></span>
-        </div>
-        <div id="search-results-list"></div>
-      </div>
-
-    </div>
-  </div>
 
   <!-- Add Income Modal -->
   <div id="income-modal" class="modal hidden">
     <div class="modal-box modal-large">
       <h3 id="income-modal-title">💰 Add Received Amount</h3>
-
       <div class="form-row">
         <div class="form-group">
           <label>Date</label>
           <input type="date" id="inc-date" required />
         </div>
         <div class="form-group">
-          <label>Amount (₹)</label>
+          <label>Amount</label>
           <input type="number" id="inc-amount" placeholder="0.00" min="0" step="0.01" required />
         </div>
       </div>
-
       <div class="form-group">
         <label>Received From</label>
         <input type="text" id="inc-from" placeholder="Name of person / source" required />
       </div>
-
       <div class="form-group">
         <label>Payment Method</label>
         <div class="payment-options">
@@ -232,14 +115,11 @@
           <label class="pay-opt"><input type="radio" name="inc-payment" value="Bank Transfer" /> 🏦 Bank</label>
         </div>
       </div>
-
       <div class="form-group">
         <label>Note (optional)</label>
         <textarea id="inc-note" placeholder="What is this for?" rows="2"></textarea>
       </div>
-
       <div id="inc-error" class="alert alert-error hidden"></div>
-
       <div class="modal-actions">
         <button class="btn btn-outline" onclick="closeModal('income-modal')">Cancel</button>
         <button class="btn btn-success" id="save-income-btn" onclick="saveIncome()">
@@ -253,25 +133,21 @@
   <div id="expense-modal" class="modal hidden">
     <div class="modal-box modal-large">
       <h3 id="expense-modal-title">Add Expense</h3>
-
       <div class="voucher-display">
         <span class="voucher-label">Voucher No.</span>
         <span class="voucher-number" id="voucher-number">Auto</span>
         <span class="voucher-lock">🔒</span>
       </div>
-
       <div class="form-row">
         <div class="form-group">
           <label>Date</label>
           <input type="date" id="exp-date" required />
         </div>
         <div class="form-group">
-          <label>Amount (₹)</label>
+          <label>Amount</label>
           <input type="number" id="exp-amount" placeholder="0.00" min="0" step="0.01" required />
         </div>
       </div>
-
-      <!-- Searchable Category Picker -->
       <div class="form-group cat-picker-group">
         <label>Category</label>
         <div class="cat-search-wrap">
@@ -283,7 +159,6 @@
         <div id="cat-dropdown" class="cat-dropdown hidden"></div>
         <input type="hidden" id="exp-category" />
       </div>
-
       <div class="form-group">
         <label>Payment Method</label>
         <div class="payment-options">
@@ -294,14 +169,11 @@
           <label class="pay-opt"><input type="radio" name="payment" value="Bank Transfer" /> 🏦 Bank</label>
         </div>
       </div>
-
       <div class="form-group">
         <label>Description</label>
         <textarea id="exp-description" placeholder="What was this expense for?" rows="2"></textarea>
       </div>
-
       <div id="exp-error" class="alert alert-error hidden"></div>
-
       <div class="modal-actions">
         <button class="btn btn-outline" onclick="closeModal('expense-modal')">Cancel</button>
         <button class="btn btn-primary" id="save-expense-btn" onclick="saveExpense()">
@@ -314,8 +186,8 @@
   <!-- Delete Confirm Modal -->
   <div id="delete-modal" class="modal hidden">
     <div class="modal-box">
-      <h3>Delete Expense?</h3>
-      <p>Are you sure you want to delete this expense? This cannot be undone.</p>
+      <h3 id="delete-modal-title">Delete?</h3>
+      <p id="delete-modal-msg">Are you sure? This cannot be undone.</p>
       <div class="modal-actions">
         <button class="btn btn-outline" onclick="closeModal('delete-modal')">Cancel</button>
         <button class="btn btn-danger"  onclick="confirmDelete()">Delete</button>
@@ -324,6 +196,5 @@
   </div>
 
   <script type="module" src="js/expenses.js"></script>
-
 </body>
 </html>

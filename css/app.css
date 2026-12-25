@@ -403,3 +403,48 @@ body.dark-mode .income-row td { background: #052e16; }
 body.dark-mode .collapsible-body { background: #1a1a2e; }
 body.dark-mode .date-picker-bar { background: #1a1a2e; }
 body.dark-mode .date-picker-bar input[type="date"] { background: #0f0f1a; color: var(--text); border-color: #2d2d44; }
+
+/* ===== UNIFIED EXPENSES LIST ===== */
+.filter-bar { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; }
+.filter-bar input[type="text"] { width: 100%; padding: 10px 14px; border: 2px solid var(--border); border-radius: 10px; font-size: 0.95rem; outline: none; }
+.filter-bar input[type="text"]:focus { border-color: var(--primary); }
+.filter-bar .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.filter-bar .filter-row input[type="date"],
+.filter-bar .filter-row select { width: 100%; padding: 9px 10px; border: 2px solid var(--border); border-radius: 10px; font-size: 0.85rem; background: #fafafa; outline: none; }
+.filter-bar .filter-row input[type="date"]:focus,
+.filter-bar .filter-row select:focus { border-color: var(--primary); }
+.filter-clear-btn { background: none; border: 2px solid var(--border); border-radius: 8px; padding: 7px 14px; font-size: 0.82rem; color: var(--text-muted); cursor: pointer; align-self: flex-start; transition: all 0.2s; }
+.filter-clear-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+.unified-summary-bar { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; box-shadow: var(--shadow); font-size: 0.82rem; font-weight: 700; }
+.unified-summary-bar #u-count { flex: 1; color: var(--text-muted); }
+.unified-summary-bar .u-exp { color: var(--danger); }
+.unified-summary-bar .u-inc { color: #16a34a; }
+
+.unified-list { display: flex; flex-direction: column; gap: 0; margin-bottom: 80px; }
+.list-date-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 4px 6px; margin-top: 8px; }
+.list-date-header:first-child { margin-top: 0; }
+.list-date-header span:first-child { font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.list-date-total { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); }
+.unified-list .expense-card,
+.unified-list .income-card { margin-bottom: 8px; }
+
+/* ===== FAB BUTTONS ===== */
+.fab-group { position: fixed; bottom: 76px; right: 16px; display: flex; flex-direction: column; gap: 10px; z-index: 200; }
+.fab { width: 52px; height: 52px; border-radius: 50%; border: none; font-size: 1.4rem; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; transition: transform 0.2s; }
+.fab:hover { transform: scale(1.1); }
+.fab-expense { background: var(--primary); color: #fff; }
+.fab-income  { background: #16a34a;    color: #fff; }
+
+body.dark-mode .filter-bar,
+body.dark-mode .unified-summary-bar { background: #1a1a2e; }
+body.dark-mode .filter-bar input,
+body.dark-mode .filter-bar select { background: #0f0f1a; color: var(--text); border-color: #2d2d44; }
+
+/* ===== FILTER SEARCH ROW ===== */
+.filter-search-row { display: flex; gap: 8px; align-items: center; }
+.filter-search-row input[type="text"] { flex: 1; padding: 10px 14px; border: 2px solid var(--border); border-radius: 10px; font-size: 0.95rem; outline: none; background: #fafafa; }
+.filter-search-row input[type="text"]:focus { border-color: var(--primary); background: #fff; }
+.filter-search-btn { padding: 10px 16px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-size: 0.88rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background 0.2s; }
+.filter-search-btn:hover { background: var(--primary-dark); }
+body.dark-mode .filter-search-row input[type="text"] { background: #0f0f1a; color: var(--text); border-color: #2d2d44; }
